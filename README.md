@@ -4,6 +4,14 @@ Dành cho những giai đoạn đôi giày chạy nằm bám bụi góc cửa, m
 
 Không bảng xếp hạng, không kudos, không ai phán xét bạn đi bộ giữa chừng, và không gửi dữ liệu sức khỏe lên cloud bên thứ ba. App đọc trực tiếp từ Garmin Connect (Personal API chính thức), tự tính lại vùng nhịp tim thật, báo mỗi sáng hôm nay nên chạy hay nên nghỉ, rồi dẫn bạn quay lại từng bước bằng giáo án chạy xen đi bộ tự điều chỉnh theo nhịp tim và cảm nhận: mệt thì giữ mức, đau thì lùi, bận (hoặc tụt mood) thì bấm tạm dừng — tuyệt đối không bắt chạy bù.
 
+## Giao diện *(dữ liệu mẫu)*
+
+![Tổng quan Chán Chạy](docs/overview.png)
+
+| Giáo án chạy lại | Chi tiết buổi chạy (từ file FIT) |
+|---|---|
+| ![Giáo án](docs/plan.png) | ![Chi tiết buổi chạy](docs/run.png) |
+
 - `public/`: giao diện web (PWA dùng được ngoại tuyến, chuyển Sáng/Tối) và toàn bộ phần phân tích (JS thuần, chạy trong trình duyệt), không có bước build.
 - `crates/core`: lõi Rust dùng chung: gọi Garmin, hàng đợi đồng bộ, thời tiết Open-Meteo, SQLite, đọc FIT, các API.
 - `crates/server`: máy chủ trên VPS: đăng nhập, relay (`runlab-server relay`), bot Telegram, bản tin sáng, tổng kết tuần, sao lưu. Tin nhắn Telegram dùng lại `public/js` qua QuickJS.
