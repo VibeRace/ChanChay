@@ -8,6 +8,10 @@ pub const GARMIN_URL: &str = "https://personal.connectapi.garmin.com";
 const TOKEN_PATH: &str = "/personalapitoken-service/personal-api/personal-api-key/token";
 /// Garmin giới hạn số lần xin token: lỗi thì đợi chừng này mới xin lại (trừ khi người dùng nhập key mới).
 const TOKEN_RETRY_MS: i64 = 30 * 60_000;
+/// Lỗi mạng khi xin token (yêu cầu chưa chắc tới Garmin): chờ ngắn hơn.
+const NET_RETRY_MS: i64 = 2 * 60_000;
+/// Token xin chưa tới chừng này mà bị từ chối thì không phải lỗi token.
+const FRESH_MS: i64 = 10 * 60_000;
 
 #[derive(Debug)]
 pub struct GarminError {
@@ -77,10 +81,17 @@ pub async fn request_token(st: &St, fresh: bool) -> Result<String, GarminError> 
         let _ = db::set_meta(&c, "token_next_try", &(now_ms() + TOKEN_RETRY_MS).to_string());
         key
     };
-    let r = st.http.post(format!("{}{TOKEN_PATH}", st.base))
+    let r = match st.http.post(format!("{}{TOKEN_PATH}", st.base))
         .header("Accept", "*/*").header("Authorization", format!("ApiKey {key}"))
         .timeout(Duration::from_secs(30)).send().await
-        .map_err(|e| GarminError::new(0, format!("Không kết nối được Garmin: {}", short_err(&e))))?;
+    {
+        Ok(r) => r,
+        Err(e) => {
+            // Mất mạng thì yêu cầu nhiều khả năng chưa tới Garmin: thử lại sau ít phút thay vì chờ 30 phút.
+            let _ = db::set_meta(&st.conn(), "token_next_try", &(now_ms() + NET_RETRY_MS).to_string());
+            return Err(GarminError::new(0, format!("Không kết nối được Garmin: {}", short_err(&e))));
+        }
+    };
     let status = r.status().as_u16();
     if !r.status().is_success() {
         let hint = if status == 401 || status == 403 { " Key sai hoặc đã hết hạn: hãy tạo key mới trên Garmin Connect." } else { "" };
@@ -90,7 +101,7 @@ pub async fn request_token(st: &St, fresh: bool) -> Result<String, GarminError> 
     let exp = jwt_exp(&token);
     if exp * 1000 <= now_ms() { return Err(GarminError::new(401, "Garmin trả về token không hợp lệ")); }
     let c = st.conn();
-    let _ = db::set_meta(&c, "token", &json!({ "token": token, "exp": exp }).to_string());
+    let _ = db::set_meta(&c, "token", &json!({ "token": token, "exp": exp, "at": now_ms() }).to_string());
     let _ = db::set_meta(&c, "token_next_try", "0");
     Ok(token)
 }
@@ -107,15 +118,53 @@ fn short_err(e: &reqwest::Error) -> String {
     if e.is_timeout() { "quá thời gian chờ".into() } else if e.is_connect() { "không có mạng hoặc bị chặn".into() } else { e.to_string() }
 }
 
-pub async fn get(st: &St, path: &str, query: &[(&str, String)], accept: &str) -> Result<reqwest::Response, GarminError> {
-    let token = token(st).await?;
-    let r = st.http.get(format!("{}{path}", st.base)).query(query)
+async fn send(st: &St, path: &str, query: &[(&str, String)], accept: &str, token: &str) -> Result<reqwest::Response, GarminError> {
+    st.http.get(format!("{}{path}", st.base)).query(query)
         .header("Accept", accept).header("Authorization", format!("Bearer {token}"))
         .timeout(Duration::from_secs(60)).send().await
-        .map_err(|e| GarminError::new(0, format!("Không kết nối được Garmin: {}", short_err(&e))))?;
+        .map_err(|e| GarminError::new(0, format!("Không kết nối được Garmin: {}", short_err(&e))))
+}
+
+enum Renew { Retry(String), Fresh, Stop }
+
+/// Token vừa dùng bị từ chối (401). Có key: dùng token yêu cầu khác vừa xin, hoặc xin token mới để thử lại một lần;
+/// token mới xin (dưới 10 phút) mà vẫn bị từ chối thì lỗi nằm ở loại dữ liệu này, không xin thêm.
+/// Không có key (token từ relay): xóa token để relay thấy và gửi token mới.
+async fn renew(st: &St, used: &str) -> Renew {
+    let _turn = st.token_lock.lock().await;
+    let (saved, no_key) = { let c = st.conn(); (db::meta_json(&c, "token", json!({})), st.api_key(&c).is_empty()) };
+    let same = saved["token"].as_str() == Some(used);
+    if no_key {
+        if same { let _ = db::del_meta(&st.conn(), "token"); }
+        return Renew::Stop;
+    }
+    if !same {
+        if let (Some(t), Some(exp)) = (saved["token"].as_str(), saved["exp"].as_i64()) {
+            if exp * 1000 - now_ms() > 60_000 { return Renew::Retry(t.to_string()); }
+        }
+    } else if now_ms() - saved["at"].as_i64().unwrap_or(0) < FRESH_MS {
+        return Renew::Fresh;
+    }
+    match request_token(st, false).await { Ok(t) => Renew::Retry(t), Err(_) => Renew::Stop }
+}
+
+pub async fn get(st: &St, path: &str, query: &[(&str, String)], accept: &str) -> Result<reqwest::Response, GarminError> {
+    let token = token(st).await?;
+    let mut r = send(st, path, query, accept, &token).await?;
+    if r.status().as_u16() == 401 {
+        let denied = || GarminError::new(403, "Garmin từ chối truy cập dữ liệu này (HTTP 401)");
+        match renew(st, &token).await {
+            // Token mới vẫn bị từ chối: tính là lỗi của việc này (thử lại vài lần rồi bỏ), không dừng cả lượt đồng bộ.
+            Renew::Fresh => return Err(denied()),
+            Renew::Retry(fresh) => {
+                r = send(st, path, query, accept, &fresh).await?;
+                if r.status().as_u16() == 401 { return Err(denied()); }
+            }
+            Renew::Stop => {}
+        }
+    }
     if r.status().is_success() { return Ok(r); }
     let status = r.status().as_u16();
-    if status == 401 { let _ = db::del_meta(&st.conn(), "token"); }
     let retry = r.headers().get("retry-after").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok()).filter(|&v| v > 0).unwrap_or(60);
     Err(GarminError { status, message: format!("Garmin trả về HTTP {status}"), retry_after: retry })
 }

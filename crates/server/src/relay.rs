@@ -39,8 +39,10 @@ pub async fn run(force: bool) -> Result<(), String> {
     let app_url = env.get("APP_URL").map(String::as_str).unwrap_or("").trim().trim_end_matches('/');
     let secret = env.get("RELAY_SECRET").map(String::as_str).unwrap_or("").trim();
     if app_url.is_empty() || secret.is_empty() { return Err("Thiếu APP_URL hoặc RELAY_SECRET".into()); }
-    let local = app_url.starts_with("http://localhost") || app_url.starts_with("http://127.0.0.1");
-    if !app_url.starts_with("https://") && !local {
+    // So đúng tên máy: chỉ "http://localhost/..." được, "http://localhost.vidu.com" thì không.
+    let url = reqwest::Url::parse(app_url).map_err(|_| "APP_URL không hợp lệ".to_string())?;
+    let local = url.scheme() == "http" && matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
+    if url.scheme() != "https" && !local {
         return Err("APP_URL phải là https:// vì token được gửi qua đây".into());
     }
 

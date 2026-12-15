@@ -297,6 +297,40 @@ test('token sắp hết hạn: xin sớm, Garmin lỗi thì vẫn dùng token c�
   assert.ok(JSON.parse(s.meta('token')).exp > Date.now() / 1000 + 20 * 3600);
 });
 
+test('Garmin trả 401: có key thì xin token mới một lần, vẫn 401 thì chỉ tính lỗi cho loại dữ liệu đó', async () => {
+  const s = await start({ GARMIN_API_KEY: MOCK_KEY, BACKFILL_FROM: '2026-01-01' });
+  const tok = (exp: number) => `old.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.mock`;
+  // Token cũ (không rõ lúc xin) bị Garmin từ chối khi lấy HRV.
+  s.setMeta('token', JSON.stringify({ token: tok(Math.floor(Date.now() / 1000) + 20 * 3600), exp: Math.floor(Date.now() / 1000) + 20 * 3600 }));
+  net.fault = { match: /^\/hrv-service/, status: 401 };
+  const r = await s.sync();
+  assert.equal(net.tokenAsks, 1, 'xin token mới đúng một lần, không xin lại cho từng việc HRV');
+  assert.ok(r.done > 0, 'các loại dữ liệu khác vẫn đồng bộ trong cùng lượt');
+  assert.ok(!JSON.parse(s.meta('token')).token.startsWith('old.'), 'đã thay token');
+  const hrv = s.db.prepare("SELECT attempts, error FROM sync_jobs WHERE dataset = 'hrv' AND attempts > 0").all() as any[];
+  assert.ok(hrv.length > 0 && /từ chối/.test(hrv[0].error), 'lỗi ghi vào việc HRV');
+  await s.sync();
+  assert.equal(net.tokenAsks, 1, 'token mới xin mà vẫn 401 thì không xin thêm');
+});
+
+test('Garmin trả 401 khi token đến từ relay: xóa token để relay gửi token mới', async () => {
+  const s = await start({ BACKFILL_FROM: '2026-01-01' });
+  const exp = Math.floor(Date.now() / 1000) + 20 * 3600;
+  s.setMeta('token', JSON.stringify({ token: `x.${Buffer.from(JSON.stringify({ exp })).toString('base64url')}.mock`, exp }));
+  net.fault = { match: /^(?!.*\/token)/, status: 401 };
+  const r = await s.sync();
+  assert.ok(r.error); assert.equal(net.tokenAsks, 0);
+  assert.equal(s.meta('token'), null);
+});
+
+test('mất mạng khi xin token: thử lại sau 2 phút, không phải 30 phút', async () => {
+  const s = await start({ GARMIN_API_KEY: MOCK_KEY, GARMIN_BASE_URL: 'http://127.0.0.1:9/garmin' });
+  const r = await s.sync();
+  assert.match(r.error, /Không kết nối được Garmin/);
+  const wait = Number(s.meta('token_next_try')) - Date.now();
+  assert.ok(wait > 60_000 && wait <= 120_000, `chờ ${wait} ms`);
+});
+
 test('giáo án: kiểm tra đầu vào, lưu, giữ lần tạm dừng, xóa được', async () => {
   const s = await start(), h = await s.login();
   const put = (json: unknown) => s.req('/api/plan', { method: 'PUT', json, headers: h });
@@ -573,6 +607,16 @@ test('giày chạy, xuất CSV, nhịp tim trên web và nút tạm dừng nhanh
   s.setNow(at('2026-12-16', '06:30'));
   await s.run('update', { update: { callback_query: { id: 'cb1', data: 'plan:pause', message: { chat: { id: 1 }, message_id: 9, text: 'Bản tin sáng' } } } });
   assert.equal(JSON.parse(s.meta('plan')).pauses.length, 1);
+});
+
+test('lệnh relay thuần Rust: từ chối APP_URL http giả dạng localhost', async () => {
+  const r = await new Promise<{ status: number | null; stderr: string }>((ok) => {
+    const p = spawn(BIN, ['relay'], { env: { PATH: process.env.PATH!, APP_URL: 'http://localhost.vidu.com', RELAY_SECRET: RELAY, GARMIN_API_KEY: MOCK_KEY } });
+    let stderr = '';
+    p.stderr.on('data', (d) => { stderr += d; });
+    p.on('exit', (status) => ok({ status, stderr }));
+  });
+  assert.equal(r.status, 1); assert.match(r.stderr, /https/);
 });
 
 test('lệnh relay thuần Rust: gửi token lên server và bỏ qua khi còn > 12 giờ', async () => {
