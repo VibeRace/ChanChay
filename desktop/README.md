@@ -17,8 +17,8 @@ nằm trong lõi Rust `crates/core`, dùng chung với máy chủ trên VPS (`cr
    Lần đầu mất vài phút cho mỗi năm dữ liệu; có thể dùng app trong lúc tải.
 
 App tự đồng bộ khi đang mở (mặc định mỗi giờ). Mọi tùy biến nằm ở trang **Cài đặt**: key, múi giờ,
-lịch sử, tần suất đồng bộ, nhịp tim tối đa/nghỉ tự đo, ngưỡng cảnh báo cân nặng, màu sáng/tối,
-trang mở đầu, ẩn bớt trang.
+lịch sử, tần suất đồng bộ, nhịp tim tối đa/nghỉ tự đo, ngưỡng cảnh báo cân nặng, nơi ở (để quy đổi
+thời tiết lúc chạy), quản lý giày chạy, màu sáng/tối, trang mở đầu, ẩn bớt trang.
 
 ### Dữ liệu nằm ở đâu
 
@@ -27,8 +27,8 @@ trang mở đầu, ẩn bớt trang.
 | Mac | `~/Library/Application Support/app.chanchay.desktop/` |
 | Windows | `%APPDATA%\app.chanchay.desktop\` |
 
-`running.db` là toàn bộ số liệu, giáo án, cảm nhận và key Garmin; `fit/` là file gốc từng buổi.
-**Xuất bản sao lưu** (trang Cài đặt) tạo bản sao trong thư mục Tải về, đã bỏ key.
+`running.db` là toàn bộ số liệu, giáo án, cảm nhận, ghi chú, giày chạy và key Garmin; `fit/` là file gốc từng buổi.
+**Xuất bản sao lưu (.db)** (trang Cài đặt) tạo bản sao trong thư mục Tải về, đã bỏ key và token; **Xuất CSV** lưu toàn bộ lịch sử hoạt động để mở trong Excel/Numbers.
 Gỡ app không xóa thư mục này: xóa tay nếu muốn xóa sạch.
 
 ## Build

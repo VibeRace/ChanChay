@@ -4,10 +4,20 @@ Dành cho những giai đoạn đôi giày chạy nằm bám bụi góc cửa, m
 
 Không bảng xếp hạng, không kudos, không ai phán xét bạn đi bộ giữa chừng, và không gửi dữ liệu sức khỏe lên cloud bên thứ ba. App đọc trực tiếp từ Garmin Connect (Personal API chính thức), tự tính lại vùng nhịp tim thật, báo mỗi sáng hôm nay nên chạy hay nên nghỉ, rồi dẫn bạn quay lại từng bước bằng giáo án chạy xen đi bộ tự điều chỉnh theo nhịp tim và cảm nhận: mệt thì giữ mức, đau thì lùi, bận (hoặc tụt mood) thì bấm tạm dừng — tuyệt đối không bắt chạy bù.
 
-- `public/`: giao diện web và toàn bộ phần phân tích (JS thuần, chạy trong trình duyệt), không có bước build.
-- `crates/core`: lõi Rust dùng chung: gọi Garmin, hàng đợi đồng bộ, SQLite, đọc FIT, các API.
-- `crates/server`: máy chủ trên VPS: đăng nhập, relay, bot Telegram, bản tin sáng, sao lưu. Tin nhắn Telegram dùng lại `public/js` qua QuickJS.
-- `desktop/`: app Mac/Windows (Tauri) cho người dùng tự giữ dữ liệu trên máy, xem `desktop/README.md`.
+- `public/`: giao diện web (PWA dùng được ngoại tuyến, chuyển Sáng/Tối) và toàn bộ phần phân tích (JS thuần, chạy trong trình duyệt), không có bước build.
+- `crates/core`: lõi Rust dùng chung: gọi Garmin, hàng đợi đồng bộ, thời tiết Open-Meteo, SQLite, đọc FIT, các API.
+- `crates/server`: máy chủ trên VPS: đăng nhập, relay (`runlab-server relay`), bot Telegram, bản tin sáng, tổng kết tuần, sao lưu. Tin nhắn Telegram dùng lại `public/js` qua QuickJS.
+- `desktop/`: app Mac/Windows (Tauri, build thuần Rust) cho người dùng tự giữ dữ liệu trên máy, xem `desktop/README.md`.
+
+## Tính năng chính
+
+- **Thẻ Hôm nay & Mức sẵn sàng (không cần HRV):** Đánh giá từ nhịp tim nghỉ, xu hướng 7 ngày, giấc ngủ và cảm nhận sau buổi gần nhất; khi báo đỏ đúng ngày có buổi chạy sẽ hiện nút **Tạm dừng giáo án** ngay tại chỗ (và trên Telegram).
+- **Giáo án chạy lại 8 mức:** Chạy xen đi bộ, tự điều chỉnh mỗi tuần theo số buổi, trần nhịp tim, mức mệt (RPE) và đau; hỗ trợ tạm dừng không phạt.
+- **Phân tích sâu từng buổi từ file FIT:** Pace, nhịp tim, nhịp bước, **tách chạy/đi bộ**, **độ cao**, **từng hiệp (Lap)**, từng km, trôi nhịp tim, ghi chú ngắn và gán giày chạy.
+- **Thời tiết lúc chạy (quy đổi trời mát):** Tự lấy nhiệt độ và điểm sương từ Open-Meteo theo nơi ở (làm tròn ~1 km) để quy đổi pace và hiệu quả chạy về trời mát (hỗ trợ cả Web và Desktop).
+- **Theo dõi giày chạy & cân nặng:** Tự cộng số km cho từng đôi giày và cảnh báo khi vượt mức đặt sẵn; theo dõi xu hướng cân nặng bất thường.
+- **Bot Telegram cá nhân:** Nhắc buổi chạy, bản tin sáng (kèm gợi ý chạy chậm khi trời nóng), hỏi cảm nhận bằng nút bấm, **tổng kết tuần tối Chủ nhật** (`/tuan`), `/bantin`, `/tamdung`, `/tieptuc`.
+- **Tự chủ dữ liệu:** Xuất lịch sử tập luyện ra **CSV** (chuẩn UTF-8 mở thẳng trong Excel), sao lưu SQLite mỗi ngày đã bỏ key/token, hỗ trợ `ETag`/`304` tiết kiệm băng thông.
 
 ## Xem thử
 
@@ -107,7 +117,7 @@ Nhật ký: `/tmp/running-lab-relay.log`. Máy tắt quá 24 giờ thì đồng 
 scripts/telegram-setup.sh root@may-chu
 ```
 
-Ngày có buổi chạy, bot nhắc một lần vào giờ chọn ở trang Giáo án, trừ khi hôm đó đã có buổi chạy được đồng bộ. Máy chủ tắt quá 3 giờ sau giờ nhắc thì bỏ qua.
+Ngày có buổi chạy, bot nhắc một lần vào giờ chọn ở trang Giáo án, trừ khi hôm đó đã có buổi chạy được đồng bộ. Ngoài ra bot còn gửi **bản tin sáng**, hỏi cảm nhận sau buổi chạy bằng nút bấm, và gửi **tổng kết tuần vào 20h tối Chủ nhật** (hoặc bất kỳ lúc nào qua lệnh `/tuan`, `/bantin`, `/tamdung`, `/tieptuc`). Máy chủ tắt quá 3 giờ sau khung giờ gửi thì bỏ qua.
 
 **Sao lưu.** Máy chủ tự chụp mỗi ngày vào `/var/lib/running-lab/backups`, giữ 14 bản, đã kiểm tra toàn vẹn và không chứa token. Các bản này nằm cùng ổ đĩa với dữ liệu gốc; chép về máy mình bằng:
 
@@ -137,7 +147,7 @@ Các ngưỡng cảnh báo (1,3; 2; −30%…) là quy ước phổ biến, khô
 
 - Mọi API dữ liệu cần đăng nhập; sai 8 lần trong 15 phút thì IP bị khóa tạm. Đổi `APP_PASSWORD` sẽ đăng xuất mọi nơi.
 - Tọa độ GPS không được lưu vào cơ sở dữ liệu. Khi đồng bộ, server đọc file FIT của mỗi buổi một lần và chỉ giữ số giây ở từng mức nhịp tim. Khi bạn mở một buổi, file đi qua server tới trình duyệt và được trình duyệt lưu đệm 7 ngày.
-- Theo Garmin, Personal API chỉ dành cho dữ liệu của chính bạn, không dùng cho dịch vụ nhiều người.
+- Theo Garmin, Personal API chỉ dành cho dữ liệu của chính bạn, không dùng cho dịch vụ nhiều người. Chán Chạy là dự án cá nhân độc lập, không liên kết hay được bảo chứng bởi Garmin.
 
 ## Phát triển
 
