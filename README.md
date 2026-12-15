@@ -1,8 +1,8 @@
 # Chán Chạy
 
-Ứng dụng cá nhân đồng bộ Garmin Connect (Personal API chính thức) — dành cho những giai đoạn bạn nghỉ lâu, mất hứng hoặc đang *blue* và muốn xỏ giày quay lại một cách nhẹ nhàng.
+Dành cho những giai đoạn đôi giày chạy nằm bám bụi góc cửa, mở mạng xã hội thấy thiên hạ toàn pace 4–5 còn mình chỉ muốn đắp chăn — nhưng đâu đó vẫn hơi nhớ cảm giác thở hổn hển ngoài công viên.
 
-Không bảng xếp hạng, không so kè pace, không gửi dữ liệu sức khỏe lên cloud bên thứ ba. App đọc trực tiếp từ Garmin Personal API của chính bạn, tự tính lại vùng nhịp tim thật, theo dõi mức sẵn sàng mỗi sáng, và dẫn bạn đi từng bước bằng giáo án chạy xen đi bộ tự điều chỉnh theo nhịp tim và cảm nhận — mệt thì giữ mức, đau thì lùi, bận thì tạm dừng mà không phải chạy bù.
+Không bảng xếp hạng, không kudos, không ai phán xét bạn đi bộ giữa chừng, và không gửi dữ liệu sức khỏe lên cloud bên thứ ba. App đọc trực tiếp từ Garmin Connect (Personal API chính thức), tự tính lại vùng nhịp tim thật, báo mỗi sáng hôm nay nên chạy hay nên nghỉ, rồi dẫn bạn quay lại từng bước bằng giáo án chạy xen đi bộ tự điều chỉnh theo nhịp tim và cảm nhận: mệt thì giữ mức, đau thì lùi, bận (hoặc tụt mood) thì bấm tạm dừng — tuyệt đối không bắt chạy bù.
 
 - `public/`: giao diện web và toàn bộ phần phân tích (JS thuần, chạy trong trình duyệt), không có bước build.
 - `crates/core`: lõi Rust dùng chung: gọi Garmin, hàng đợi đồng bộ, SQLite, đọc FIT, các API.
