@@ -5,6 +5,7 @@ import { clock, dm, dmy, h, hm, n, s, signed } from './dom.js';
 import * as P from './plan.js';
 import * as R from './ready.js';
 import { decoupling, kmSplits, parseFit, parseLaps, resample, runWalk, unzipFit } from './fit.js';
+import { shareTodayCard } from './share.js';
 
 const root = document.getElementById('app');
 const pace = (v) => `${clock(v)}/km`;
@@ -72,7 +73,7 @@ const CARD_ICON = { 'Điều đáng chú ý hôm nay': 'bell', 'Buổi gần nh�
   'Hiệu quả chạy': 'trend', 'Dự đoán thành tích': 'trophy', 'Pace tập gợi ý': 'timer', 'Đoạn nhanh nhất': 'zap', 'HRV ban đêm': 'wave', 'Giấc ngủ theo giai đoạn': 'moon', 'Điều gì đi cùng điều gì': 'layers',
   'Thời gian trong vùng nhịp tim': 'heartPulse', 'Trôi nhịp tim': 'heartPulse', 'Pace': 'timer', 'Nhịp tim': 'heartPulse', 'Từng km': 'route', 'Bản tin sáng và cân nặng': 'sun', 'Đồng bộ Garmin': 'sync',
   'Tải thêm lịch sử': 'calendar', 'Đổi giáo án': 'calendar', 'Chọn ngày chạy và giờ nhắc': 'calendar', 'Tuần này': 'calendar',
-  'Chạy và đi bộ': 'walk', 'Nhịp bước': 'run', 'Guồng chân': 'run', 'Độ cao': 'mountain', 'Từng hiệp (Lap)': 'timer', 'Ghi chú buổi tập': 'list', 'Cảm nhận & ghi chú': 'heart', 'Giày chạy': 'run' };
+  'Chạy và đi bộ': 'walk', 'Nhịp bước': 'run', 'Guồng chân': 'run', 'Độ cao': 'mountain', 'Từng hiệp (Lap)': 'timer', 'Ghi chú buổi tập': 'list', 'Cảm nhận & ghi chú': 'heart', 'Giày chạy': 'run', 'Huy hiệu Chán Chạy': 'trophy' };
 const card = (o) => baseCard({ icon: CARD_ICON[o.title], ...o });
 const TILE_ICON = { '7 ngày qua': 'route', 'Thể lực nền (CTL)': 'trend', 'Độ sung sức (TSB)': 'gauge', 'HRV 7 ngày': 'wave', 'Nhịp tim nghỉ': 'heartPulse', 'Dự đoán 10 km': 'trophy',
   'Mức hiện tại': 'target', 'Tuần này': 'calendar', 'Trần nhịp tim': 'heartPulse', 'Tải 7 ngày': 'zap', 'Tải 7 ngày / 28 ngày': 'trend', 'Độ đơn điệu': 'layers', 'Thời gian vùng 1–2': 'heart', 'Thời gian vùng 4–5': 'zap',
@@ -217,22 +218,56 @@ function shoePicker(a) {
   return h('div', { class: 'row' }, h('label', { class: 'field' }, 'Giày chạy', sel), err);
 }
 
+/** Chế độ giọng văn vui/nhẹ nhàng kiểu bạn thân (lưu cục bộ trên thiết bị, mặc định bật). */
+const TONE_KEY = 'rl_tone';
+const isFunTone = () => { try { return localStorage.getItem(TONE_KEY) !== 'plain'; } catch { return true; } };
+function setFunTone(on) {
+  try { localStorage.setItem(TONE_KEY, on ? 'fun' : 'plain'); } catch { /* chế độ riêng tư */ }
+  const y = scrollY; render(); scrollTo(0, y);
+  toast(on ? 'Đã bật giọng văn vui' : 'Đã chuyển giọng văn nghiêm túc');
+}
+function funLine(level) {
+  if (!isFunTone()) return null;
+  const last = D.acts.findLast(A.isRun), gap = last ? A.diffDays(last.day, D.today) : 0;
+  const shoe = D.shoes.find((s) => !s.retired)?.name;
+  if (level === 'rest') return 'Cất giày, đắp chăn, mai tính. Khoa học cho phép nghỉ đấy.';
+  if (level === 'easy') return 'Chạy chậm cho cô bán xôi đi bộ qua mặt cũng được — miễn nhịp tim đẹp.';
+  if (gap >= 14) return `${shoe ? `Đôi ${shoe}` : 'Đôi giày chạy'} ở góc cửa đang nhìn bạn chằm chằm kìa — xỏ vào đi dạo 15 phút thôi!`;
+  return 'Cơ thể đang ổn áp. Bỏ qua pace, ra hít thở chút gió trời nhé.';
+}
+
 /**
  * Thẻ "Hôm nay": mức sẵn sàng (cùng quy tắc với bản tin sáng trên Telegram) và việc cần làm theo giáo án, gộp một chỗ
  * để mở app là thấy ngay câu trả lời cho "hôm nay chạy không, chạy gì".
  */
 function todayCard() {
   const r = R.readiness({ daily: D.daily, acts: D.acts, checkins: D.checkins, today: D.today });
+  const factTexts = [
+    r.rhr != null ? `Nhịp tim nghỉ${r.source === 'day' ? ' ban ngày' : ''} ${n(r.rhr)}${r.base ? ` · thường ${n(r.base)}` : ''}` : null,
+    r.trend ? `7 ngày qua ${signed(r.trend.diff, 1)} nhịp so với 2 tháng trước` : null,
+    r.sleep ? `Ngủ ${hm(r.sleep)}` : 'Không có số liệu giấc ngủ',
+  ].filter(Boolean);
   const facts = [
-    r.rhr != null ? h('span', {}, ico('heartPulse'), `Nhịp tim nghỉ${r.source === 'day' ? ' ban ngày' : ''} ${n(r.rhr)}${r.base ? ` · thường ${n(r.base)}` : ''}`) : null,
+    r.rhr != null ? h('span', {}, ico('heartPulse'), factTexts[0]) : null,
     r.trend ? h('span', {}, ico('trend'), `7 ngày qua ${signed(r.trend.diff, 1)} nhịp so với 2 tháng trước`) : null,
     h('span', {}, ico('moon'), r.sleep ? `Ngủ ${hm(r.sleep)}` : 'Không có số liệu giấc ngủ'),
   ];
+  const shareLabel = r.level === 'go' ? 'Xuất thẻ hôm nay' : 'Xuất giấy xin nghỉ';
+  const shareBtn = h('button', { class: 'btn share-btn', type: 'button', onclick: async () => {
+    try {
+      const res = await shareTodayCard({ dateLabel: `${dow(D.today)} ${dm(D.today)}`, level: r.level, verdict: R.VERDICT[r.level], facts: factTexts, reasons: r.reasons, fun: isFunTone() });
+      if (res === 'downloaded') toast('Đã tải ảnh thẻ hôm nay', 'download');
+      else if (res === 'shared') toast('Đã mở chia sẻ', 'send');
+    } catch (e) { toast(e.message, 'alert'); }
+  } }, ico('download'), shareLabel);
+  const quip = funLine(r.level);
   const plan = planTeaser(r.level);
   return h('section', { class: 'card today' },
     h('div', { class: `ready ${r.level}` },
       h('div', { class: 'badge', 'aria-hidden': 'true' }, ico({ go: 'check', easy: 'gauge', rest: 'moon' }[r.level])),
-      h('div', {}, h('p', { class: 'eyebrow' }, `Hôm nay · ${dow(D.today)} ${dm(D.today)}`), h('p', { class: 'verdict' }, R.VERDICT[r.level]), h('p', { class: 'facts' }, facts))),
+      h('div', { class: 'ready-body' }, h('p', { class: 'eyebrow' }, `Hôm nay · ${dow(D.today)} ${dm(D.today)}`), h('p', { class: 'verdict' }, R.VERDICT[r.level]),
+        quip ? h('p', { class: 'muted small' }, quip) : null, h('p', { class: 'facts' }, facts)),
+      shareBtn),
     r.reasons.length ? h('ul', { class: 'plain small reasons' }, r.reasons.map((x) => h('li', {}, x))) : null,
     !r.known ? h('p', { class: 'muted small' }, 'Chưa có số liệu hôm nay: đồng hồ chưa đồng bộ. Đeo đồng hồ khi ngủ để đánh giá chính xác hơn.')
       : r.source !== 'night' ? h('p', { class: 'muted small' }, 'Đêm qua không có số liệu giấc ngủ nên dùng nhịp tim nghỉ đo ban ngày. Đeo đồng hồ khi ngủ để đánh giá chính xác hơn.') : null,
@@ -364,6 +399,15 @@ function efficiencyCard(ef, days, efDay, med) {
       rows: inRange(ef).map((e) => [dmy(e.day), n(e.ef, 2), ...(useCool ? [n(e.ef_cool, 2), e.heat == null ? '–' : `${n(e.temp)}°C, +${n(e.heat, 1)}%`] : []), pace(paceOf(e.speed)), n(e.hr)]).reverse() } });
 }
 
+function badgesCard() {
+  const list = A.badges({ acts: D.acts, plan: D.plan, checkins: D.checkins, shoes: D.shoes });
+  const got = list.filter((b) => b.done).length;
+  return card({ title: 'Huy hiệu Chán Chạy', cls: 'half', sub: `Thành tích ngược: khen những thứ giúp bạn chạy lâu dài, không so pace (${got}/${list.length}).`,
+    body: h('ul', { class: 'badges' }, list.map((b) => h('li', { class: b.done ? 'done' : 'lock' },
+      h('span', { class: 'b-ic', 'aria-hidden': 'true' }, ico(b.done ? 'check' : b.icon)),
+      h('div', {}, h('b', {}, b.title), h('p', { class: 'muted small' }, b.desc))))) });
+}
+
 function formPage() {
   const ef = A.efficiency(D.acts), med = new Map(A.rollingMedian(ef, 'ef', 28).map((p) => [p.day, p.v]));
   const days = dayList(), efDay = new Map(ef.map((e) => [e.day, e])), vd = A.currentVdot(D.acts, D.today), bests = A.bests(D.acts), recent = A.bests(D.acts, A.addDays(D.today, -90));
@@ -383,6 +427,7 @@ function formPage() {
       body: vd ? dataTable({ head: ['Loại', 'Pace'], rows: A.trainingPaces(vd.vdot).map((p) => [p.name, p.slow === p.fast ? pace(p.fast) : `${clock(p.fast)}–${pace(p.slow)}`]) }) : h('div', { class: 'empty' }, 'Chưa có dữ liệu') }),
     card({ title: 'Đoạn nhanh nhất', cls: 'half', sub: 'Tính cả đoạn nhanh nhất nằm trong một buổi dài hơn.',
       body: dataTable({ head: ['Cự ly', 'Mọi thời điểm', 'Ngày', '90 ngày qua'], rows: bests.map((b, i) => [b.label, clock(b.time), link(b), clock(recent[i].time)]) }) }),
+    badgesCard(),
     dailyTrend({ key: 'vo2max', title: 'VO₂max', sub: 'Ước tính của Garmin.', d: 1 }),
     dynCard('cadence', 'Guồng chân', 'Bước mỗi phút, chỉ tính buổi chạy đều.', 'bước/phút', 0),
     dynCard('gct', 'Thời gian chạm đất', 'Thường giảm khi chạy nhanh hơn hoặc gọn hơn.', 'ms', 0),
@@ -626,6 +671,7 @@ function dataPage() {
       body: h('div', { class: 'row' }, date, h('button', { class: 'btn', onclick: async () => { try { await api('backfill', { method: 'POST', body: { from: date.value } }); btn.click(); } catch (e) { note.textContent = e.message; } } }, 'Tải từ ngày này')) }),
     ...(D.desktop ? [] : [briefCard(), shoesCard(),
       h('div', { class: 'row' },
+        h('label', { class: 'btn' }, h('input', { type: 'checkbox', checked: isFunTone(), onchange: (e) => setFunTone(e.target.checked) }), 'Giọng văn vui'),
         h('a', { class: 'btn', href: '/api/export.csv', download: 'chanchay.csv' }, ico('download'), 'Xuất CSV'),
         h('button', { class: 'btn', onclick: async () => { await api('logout', { method: 'POST' }); D = null; await forget(); login(); } }, ico('logout'), 'Đăng xuất'))]),
   ];
@@ -708,6 +754,7 @@ function settingsPage() {
     card({ title: 'Giao diện', icon: 'layers',
       body: h('div', { class: 'stack' }, h('div', { class: 'row' }, h('label', { class: 'field' }, 'Màu', theme), h('label', { class: 'field' }, 'Trang mở đầu', startPage)),
         h('div', { class: 'row days', role: 'group', 'aria-label': 'Trang hiện trên menu' }, h('span', { class: 'muted small' }, 'Hiện trên menu:'), main.map((p, i) => h('label', {}, shows[i], p[1]))),
+        h('div', { class: 'row days' }, h('label', {}, h('input', { type: 'checkbox', checked: isFunTone(), onchange: (e) => setFunTone(e.target.checked) }), 'Giọng văn vui trên thẻ Hôm nay')),
         h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: save(gNote, () => ({ theme: theme.value, startPage: startPage.value, hiddenPages: shows.filter((c) => !c.checked).map((c) => c.value) })) }, 'Lưu')), gNote) }),
     shoesCard(),
     card({ title: 'Dữ liệu trên máy', icon: 'folder', sub: 'Số liệu, giáo án và file FIT đã tải nằm trong thư mục dữ liệu của app. Bản sao lưu không chứa key Garmin.',

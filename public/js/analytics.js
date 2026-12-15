@@ -334,6 +334,40 @@ export function shoeStats(acts, shoes = [], checkins = {}) {
   return [...byId.values()];
 }
 
+/**
+ * Huy hiệu vui ("thành tích ngược") khuyến khích chạy bền, nghe cơ thể thay vì so kè pace.
+ * @param {{ acts: any[], plan?: any, checkins?: Record<string, any>, shoes?: any[] }} o
+ */
+export function badges({ acts = [], plan = null, checkins = {}, shoes = [] }) {
+  const runs = acts.filter(isRun);
+  const hasComeback = runs.some((a, i) => i > 0 && diffDays(runs[i - 1].day, a.day) >= 14);
+  const easyRun = runs.filter((a) => {
+    if (a.duration < 1200) return false;
+    const z = zones(a), t = sum(z);
+    return t > 0 && (z[0] + z[1]) / t >= 0.8;
+  }).length;
+  const paused = !!(plan?.pauses?.length || Object.values(checkins).some((c) => (c?.pain ?? 0) >= 2));
+  const checkCount = Object.keys(checkins).length;
+  const weeks = new Map();
+  for (const a of runs) if (a.duration >= 600) { const w = weekOf(a.day); weeks.set(w, (weeks.get(w) ?? 0) + 1); }
+  const goodWeeks = [...weeks.entries()].filter(([, n]) => n >= 2).map(([w]) => w).sort();
+  let bestStreak = 0, curStreak = 0;
+  for (let i = 0; i < goodWeeks.length; i++) {
+    curStreak = i > 0 && diffDays(goodWeeks[i - 1], goodWeeks[i]) === 7 ? curStreak + 1 : 1;
+    bestStreak = Math.max(bestStreak, curStreak);
+  }
+  const totalKm = sum(runs.map((a) => (a.distance ?? 0) / 1000));
+  const topShoeKm = Math.max(0, ...shoeStats(runs, shoes, checkins).map((s) => s.km));
+  return [
+    { id: 'comeback', icon: 'run', title: 'Xỏ giày ra cửa thành công', desc: 'Quay lại chạy sau ít nhất 14 ngày nghỉ.', done: hasComeback },
+    { id: 'zone2', icon: 'heart', title: 'Kiên nhẫn đi bộ', desc: `Chạy ≥ 20 phút với ≥ 80% thời gian ở vùng 1–2 (${easyRun} buổi).`, done: easyRun > 0 },
+    { id: 'paused', icon: 'pause', title: 'Biết dừng đúng lúc', desc: 'Tạm dừng giáo án hoặc chọn nghỉ khi cơ thể báo đau.', done: paused },
+    { id: 'streak3', icon: 'calendar', title: 'Không bỏ cuộc giữa chừng', desc: `Giữ từ 2 buổi/tuần liền 3 tuần (kỷ lục: ${bestStreak} tuần).`, done: bestStreak >= 3 },
+    { id: 'checkin5', icon: 'check', title: 'Nghe cơ thể hơn nhìn pace', desc: `Ghi cảm nhận hoặc ghi chú cho ít nhất 5 buổi (${checkCount}/5).`, done: checkCount >= 5 },
+    { id: 'shoe100', icon: 'route', title: 'Giày hết bám bụi', desc: shoes.length ? `Một đôi giày đạt ≥ 100 km (cao nhất: ${Math.round(topShoeKm)} km).` : `Tích lũy tổng ≥ 100 km chạy bộ (hiện tại: ${Math.round(totalKm)} km).`, done: shoes.length ? topShoeKm >= 100 : totalKm >= 100 },
+  ];
+}
+
 /** @param {{ acts: any[], daily: any[], series: any[], today: string, zones: any, prefs?: any, shoes?: any[], checkins?: Record<string, any> }} o */
 export function insights({ acts, daily, series, today, zones: config, prefs = null, shoes = [], checkins = {} }) {
   const out = [];

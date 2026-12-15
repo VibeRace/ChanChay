@@ -277,3 +277,18 @@ test('giày chạy: cộng km tự động theo ngày, ưu tiên chọn tay và 
   const notes = A.insights({ acts, daily: [], series: [], today: '2026-07-10', zones: [], shoes, checkins });
   assert.ok(notes.some((x) => x.level === 'warning' && x.title.includes('Pegasus')));
 });
+
+test('huy hiệu Chán Chạy (thành tích ngược)', () => {
+  const acts = [
+    run('2026-01-05', { id: 1, duration: 1500, z1: 600, z2: 800, z3: 100 }),
+    run('2026-01-26', { id: 2, duration: 1500 }), // nghỉ 21 ngày -> comeback (T2)
+    run('2026-01-29', { id: 3, duration: 1500 }), // T5
+    run('2026-02-02', { id: 4, duration: 1500 }),
+    run('2026-02-05', { id: 5, duration: 1500 }),
+    run('2026-02-09', { id: 6, duration: 1500 }),
+    run('2026-02-12', { id: 7, duration: 1500 }),
+  ];
+  const checkins = { 1: { rpe: 3 }, 2: { rpe: 5 }, 3: { rpe: 5 }, 4: { rpe: 3 }, 5: { pain: 2 } };
+  const got = Object.fromEntries(A.badges({ acts, plan: { pauses: [{ from: '2026-02-15' }] }, checkins }).map((b) => [b.id, b.done]));
+  assert.deepEqual(got, { comeback: true, zone2: true, paused: true, streak3: true, checkin5: true, shoe100: false });
+});

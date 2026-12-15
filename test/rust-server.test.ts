@@ -150,6 +150,7 @@ test('giao diện: JS/CSS theo mã nội dung, header bảo mật, không lộ _
   assert.match(html, /href="\/v\/[0-9a-f]{12}\/app\.css"/);
   assert.match(html, /href="\/v\/[0-9a-f]{12}\/js\/icons\.js"/);
   assert.match(html, /href="\/v\/[0-9a-f]{12}\/js\/ready\.js"/);
+  assert.match(html, /href="\/v\/[0-9a-f]{12}\/js\/share\.js"/);
   const r = await s.req(js);
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('cache-control'), 'public, max-age=31536000, immutable');

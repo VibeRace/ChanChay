@@ -1,0 +1,148 @@
+/**
+ * Vẽ thẻ vuông 1080×1080 ("Giấy xin nghỉ chạy" / "Thẻ hôm nay") thuần bằng Canvas để lưu PNG hoặc chia sẻ.
+ * Không cần thư viện ngoài, không lộ dữ liệu nhạy cảm (không GPS, không tên người dùng).
+ */
+const ACCENT = { go: '#0aac23', easy: '#fbb315', rest: '#dc3c3d' };
+const HEAD = {
+  rest: 'GIẤY XÁC NHẬN HÔM NAY ĐƯỢC Ở NHÀ',
+  easy: 'GIẤY PHÉP CHẠY NHẸ / ĐI BỘ CHO VUI',
+  go: 'GIẤY XÁC NHẬN ĐỦ SỨC XỎ GIÀY',
+};
+const STAMP = {
+  rest: 'ĐƯỢC PHÉP NGHỈ',
+  easy: 'CHẠY CHẬM THÔI',
+  go: 'RA ĐƯỜNG THÔI',
+};
+const CLOSING = {
+  rest: 'Kết luận: Cất giày, đắp chăn, mai tính. Khoa học cho phép nghỉ, không cần chạy bù.',
+  easy: 'Kết luận: Chạy chậm cho cô bán xôi đi bộ qua mặt cũng được — miễn nhịp tim đẹp.',
+  go: 'Kết luận: Cơ thể đang ổn áp. Bỏ qua pace, ra hít thở chút gió trời thôi.',
+};
+
+function wrap(ctx, text, maxW) {
+  const words = String(text).split(/\s+/), lines = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(next).width > maxW && cur) { lines.push(cur); cur = w; } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+/** Vẽ và tải về (hoặc mở chia sẻ trên điện thoại) ảnh PNG của thẻ Hôm nay. */
+export async function shareTodayCard({ dateLabel, level, verdict, facts = [], reasons = [], fun = true }) {
+  const S = 1080, c = document.createElement('canvas');
+  c.width = S; c.height = S;
+  const ctx = c.getContext('2d');
+  const accent = ACCENT[level] ?? ACCENT.go;
+  const font = (w, sz) => `${w} ${sz}px system-ui, -apple-system, 'Segoe UI', sans-serif`;
+
+  // Nền tối tối giản + khung giấy xác nhận
+  ctx.fillStyle = '#0d0f12';
+  ctx.fillRect(0, 0, S, S);
+  roundRect(ctx, 56, 56, S - 112, S - 112, 36);
+  ctx.fillStyle = '#171a20';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#2b303a';
+  ctx.stroke();
+
+  // Dải màu trạng thái trên cùng bên trong thẻ
+  ctx.save();
+  roundRect(ctx, 56, 56, S - 112, S - 112, 36);
+  ctx.clip();
+  ctx.fillStyle = accent;
+  ctx.fillRect(56, 56, S - 112, 14);
+  ctx.restore();
+
+  // Đầu thẻ: thương hiệu + ngày
+  let y = 148;
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = font(600, 28);
+  ctx.fillText('CHÁN CHẠY · BẢN TIN SÁNG', 112, y);
+  ctx.textAlign = 'right';
+  ctx.fillText(dateLabel.toUpperCase(), S - 112, y);
+  ctx.textAlign = 'left';
+
+  // Tiêu đề giấy xác nhận
+  y += 72;
+  ctx.fillStyle = accent;
+  ctx.font = font(700, 34);
+  for (const ln of wrap(ctx, HEAD[level] ?? HEAD.go, S - 224)) { ctx.fillText(ln, 112, y); y += 44; }
+
+  // Nhận định chính
+  y += 26;
+  ctx.fillStyle = '#f3f4f6';
+  ctx.font = font(700, 52);
+  for (const ln of wrap(ctx, verdict, S - 224)) { ctx.fillText(ln, 112, y); y += 66; }
+
+  // Đường kẻ mảnh
+  y += 18;
+  ctx.fillStyle = '#2b303a';
+  ctx.fillRect(112, y, S - 224, 2);
+  y += 46;
+
+  // Các con số thực tế (nhịp tim nghỉ, giấc ngủ...)
+  ctx.fillStyle = '#d1d5db';
+  ctx.font = font(500, 30);
+  for (const f of facts.slice(0, 3)) {
+    for (const ln of wrap(ctx, `• ${f}`, S - 224)) { ctx.fillText(ln, 112, y); y += 42; }
+  }
+  if (reasons.length) {
+    y += 10;
+    ctx.fillStyle = '#9ca3af';
+    ctx.font = font(400, 28);
+    for (const r of reasons.slice(0, 2)) {
+      for (const ln of wrap(ctx, `— ${r}`, S - 224)) { ctx.fillText(ln, 112, y); y += 38; }
+    }
+  }
+
+  // Câu kết vui (nếu bật giọng văn vui)
+  if (fun) {
+    ctx.fillStyle = '#e5e7eb';
+    ctx.font = font(500, 28);
+    const lines = wrap(ctx, CLOSING[level] ?? CLOSING.go, S - 224);
+    let cy = S - 230 - (lines.length - 1) * 38;
+    for (const ln of lines) { ctx.fillText(ln, 112, cy); cy += 38; }
+  }
+
+  // Con dấu nghiêng góc phải dưới
+  ctx.save();
+  ctx.translate(S - 260, S - 190);
+  ctx.rotate(-0.14);
+  roundRect(ctx, -165, -42, 330, 84, 14);
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = accent;
+  ctx.stroke();
+  ctx.fillStyle = accent;
+  ctx.font = font(800, 28);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(STAMP[level] ?? STAMP.go, 0, 2);
+  ctx.restore();
+
+  // Chân thẻ
+  ctx.fillStyle = '#6b7280';
+  ctx.font = font(500, 24);
+  ctx.fillText('chanchay · Bỏ qua pace, không cần chạy bù', 112, S - 104);
+
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+  if (!blob) throw new Error('Không tạo được ảnh');
+  const filename = level === 'go' ? 'chanchay-hom-nay.png' : 'giay-xin-nghi-chay.png';
+  const file = new File([blob], filename, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: 'Chán Chạy' }); return 'shared'; }
+    catch (e) { if (e?.name === 'AbortError') return 'cancelled'; }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+  return 'downloaded';
+}

@@ -197,6 +197,12 @@ a, button, select, input, summary { touch-action: manipulation; }
 .shoes li.warn { border-color: var(--warning); }
 .shoes progress.warn { accent-color: var(--warning); }
 .shoe-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.badges li { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.badges li.lock { opacity: .55; }
+.badges .b-ic { width: 28px; height: 28px; border-radius: 8px; flex: none; display: grid; place-items: center; background: var(--hover); color: var(--ink2); }
+.badges li.done .b-ic { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.badges b { font-weight: 600; font-size: 14px; }
 .acts .name a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
 .acts .name .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acts .name .ic { color: var(--ink2); }
@@ -208,7 +214,10 @@ h2.title .ic { width: 22px; height: 22px; color: var(--s1); }
 
 /* ---------- Thẻ Hôm nay ---------- */
 .today { display: grid; gap: 12px; }
-.today .ready { display: flex; gap: 14px; align-items: center; }
+.today .ready { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+.today .ready-body { flex: 1 1 240px; min-width: 0; }
+.today .share-btn { margin-left: auto; flex: none; font-size: 13px; }
+@media (max-width: 620px) { .today .share-btn { margin-left: 0; width: 100%; } }
 .today .badge { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; flex: none; color: #fff; background: var(--good); }
 .today .ready.easy .badge { background: var(--warning); color: #0b0b0b; }
 .today .ready.rest .badge { background: var(--critical); }
