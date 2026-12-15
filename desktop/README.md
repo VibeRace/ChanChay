@@ -33,13 +33,12 @@ Gỡ app không xóa thư mục này: xóa tay nếu muốn xóa sạch.
 
 ## Build
 
-Cần Node 24 và Rust (stable). Trên Windows cần thêm Visual Studio Build Tools (C++) và WebView2
-(có sẵn trên Windows 10/11).
+Thuần Rust, không cần Node.js. Cài Rust (stable) và `tauri-cli` một lần (trên Windows cần thêm Visual Studio Build Tools C++ và WebView2 có sẵn trên Windows 10/11):
 
 ```bash
-cd desktop
-npm ci
-npx tauri build
+cargo install tauri-cli --locked
+cd desktop/src-tauri
+cargo tauri build
 ```
 
 Bộ cài nằm trong `target/release/bundle/` ở gốc dự án (`dmg/` trên Mac, `nsis/` và `msi/` trên Windows).

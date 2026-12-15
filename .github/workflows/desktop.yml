@@ -1,4 +1,4 @@
-# Build bộ cài app desktop cho Mac (Apple Silicon & Intel) và Windows.
+# Build bộ cài app desktop thuần Rust (không cần Node.js) cho Mac (Apple Silicon & Intel) và Windows.
 # - Chạy tay (Actions → Desktop → Run workflow): chỉ tạo artifact để tải thử.
 # - Đẩy tag dạng desktop-v0.1.0: tự tạo GitHub Release kèm bộ cài và SHA256SUMS.txt.
 # Nếu đặt các secret ký số Apple (APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
@@ -25,22 +25,19 @@ jobs:
     runs-on: ${{ matrix.os }}
     defaults:
       run:
-        working-directory: desktop
+        working-directory: desktop/src-tauri
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: .
-      - run: npm ci
-      - run: npx tauri build --target ${{ matrix.target }}
+      - run: cargo tauri build --target ${{ matrix.target }}
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}

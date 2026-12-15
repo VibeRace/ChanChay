@@ -2,6 +2,7 @@
 //! Đọc cấu hình từ biến môi trường giống bản Node trước đây (/etc/running-lab.env).
 mod js;
 mod notify;
+mod relay;
 mod web;
 
 use chrono_tz::Tz;
@@ -151,6 +152,11 @@ pub async fn test_run(s: &Srv, b: &serde_json::Value) -> serde_json::Value {
 
 #[tokio::main]
 async fn main() {
+    if std::env::args().nth(1).as_deref() == Some("relay") {
+        let force = std::env::args().any(|a| a == "--force");
+        if let Err(e) = relay::run(force).await { eprintln!("relay: {e}"); std::process::exit(1); }
+        return;
+    }
     let (cfg, opt, base, db_path) = match read_config() {
         Ok(x) => x,
         Err(e) => { eprintln!("Cấu hình: {e}"); std::process::exit(1); }

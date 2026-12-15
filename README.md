@@ -81,10 +81,10 @@ APP_URL=https://run.example.com
 RELAY_SECRET=<giống trên server>
 ```
 
-Chạy thử:
+Chạy thử (có thể dùng lệnh Rust `cargo run -p runlab-server -- relay` không cần Node, hoặc `npm run relay`):
 
 ```bash
-npm run relay
+cargo run -p runlab-server -- relay
 ```
 
 Cho chạy mỗi giờ (chỉ xin token mới khi token cũ còn dưới 12 giờ):

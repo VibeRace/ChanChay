@@ -573,3 +573,33 @@ test('giày chạy, xuất CSV, nhịp tim trên web và nút tạm dừng nhanh
   await s.run('update', { update: { callback_query: { id: 'cb1', data: 'plan:pause', message: { chat: { id: 1 }, message_id: 9, text: 'Bản tin sáng' } } } });
   assert.equal(JSON.parse(s.meta('plan')).pauses.length, 1);
 });
+
+test('lệnh relay thuần Rust: gửi token lên server và bỏ qua khi còn > 12 giờ', async () => {
+  const s = await start();
+  const runRelay = (extraArgs: string[] = []) => new Promise<{ status: number | null; stdout: string; stderr: string }>((ok) => {
+    const p = spawn(BIN, ['relay', ...extraArgs], {
+      env: {
+        PATH: process.env.PATH!,
+        APP_URL: s.url,
+        RELAY_SECRET: RELAY,
+        GARMIN_API_KEY: MOCK_KEY,
+        GARMIN_BASE_URL: `${netUrl}/garmin`,
+      },
+    });
+    let stdout = '', stderr = '';
+    p.stdout.on('data', (d) => { stdout += d; });
+    p.stderr.on('data', (d) => { stderr += d; });
+    p.on('exit', (status) => ok({ status, stdout, stderr }));
+  });
+  const r1 = await runRelay();
+  assert.equal(r1.status, 0, r1.stderr);
+  assert.match(r1.stdout, /Đã gửi token mới/);
+  const exp1 = JSON.parse(s.meta('token')).exp;
+  assert.ok(exp1 > Date.now() / 1000 + 20 * 3600);
+  // Chạy lại khi token còn > 12 giờ: không xin token mới.
+  const asks = net.tokenAsks;
+  const r2 = await runRelay();
+  assert.equal(r2.status, 0, r2.stderr);
+  assert.match(r2.stdout, /chưa cần làm mới/);
+  assert.equal(net.tokenAsks, asks);
+});
