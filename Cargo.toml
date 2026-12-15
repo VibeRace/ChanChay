@@ -1,0 +1,21 @@
+# Phần Rust: lõi dùng chung (đồng bộ Garmin, cơ sở dữ liệu, API), máy chủ cho VPS, và app desktop.
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/server", "desktop/src-tauri"]
+
+[workspace.dependencies]
+runlab-core = { path = "crates/core" }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+tokio = { version = "1", features = ["sync", "time"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+chrono-tz = "0.10"
+http = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

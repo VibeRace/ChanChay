@@ -1,0 +1,21 @@
+{
+  "name": "chanchay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "demo": "node scripts/demo.ts",
+    "relay": "node scripts/relay.mjs",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "deploy": "deploy/push.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2"
+  },
+  "description": "Chán Chạy: giao diện web dùng chung, kiểm thử và script. Máy chủ và app desktop viết bằng Rust (crates/, desktop/)."
+}

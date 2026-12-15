@@ -1,0 +1,20 @@
+[package]
+name = "chanchay"
+version = "0.1.0"
+description = "Chán Chạy: đồng bộ và phân tích dữ liệu Garmin trên máy của bạn"
+edition = "2021"
+
+[lib]
+name = "chanchay_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+runlab-core.workspace = true
+tauri = { version = "2", features = [] }
+serde_json.workspace = true
+rusqlite.workspace = true
+tokio.workspace = true
+chrono.workspace = true

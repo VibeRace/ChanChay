@@ -1,0 +1,23 @@
+node_modules/
+target/
+data/
+.wrangler/
+
+# Bí mật, cấu hình môi trường, chứng chỉ ký số và cơ sở dữ liệu cục bộ
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+*.key
+*.pem
+*.p12
+*.p8
+*.pfx
+*.cer
+*.jks
+*.sig
+
+*.log
+.DS_Store

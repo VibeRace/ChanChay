@@ -1,0 +1,18 @@
+[package]
+name = "runlab-core"
+version = "0.1.0"
+edition = "2021"
+description = "Lõi dùng chung của Chán Chạy: đồng bộ Garmin, SQLite, đọc FIT, API cho giao diện"
+
+[dependencies]
+serde_json.workspace = true
+rusqlite.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+chrono.workspace = true
+chrono-tz.workspace = true
+http.workspace = true
+zip = { version = "2", default-features = false, features = ["deflate"] }
+iana-time-zone = "0.1"
+base64 = "0.22"
+include_dir = "0.7"

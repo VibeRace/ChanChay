@@ -1,0 +1,10 @@
+# Chán Chạy (dữ liệu sức khỏe cá nhân). App tự đặt header bảo mật và yêu cầu đăng nhập.
+# Đổi run.example.com thành tên miền của bạn trước khi đưa lên VPS.
+run.example.com {
+	encode zstd gzip
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy 127.0.0.1:3240
+}

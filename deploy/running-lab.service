@@ -1,0 +1,28 @@
+[Unit]
+Description=Running Lab (Garmin dashboard)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=running-lab
+WorkingDirectory=/opt/running-lab/current
+EnvironmentFile=/etc/running-lab.env
+ExecStart=/opt/running-lab/current/running-lab
+Restart=on-failure
+RestartSec=5
+StateDirectory=running-lab
+StateDirectoryMode=0700
+UMask=0077
+MemoryMax=200M
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
