@@ -1,6 +1,12 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "demo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "demo"], "port": 8787 }
+    { "name": "demo", "runtimeExecutable": "npm", "runtimeArgs": ["run", "demo"], "port": 8787 },
+    {
+      "name": "site",
+      "runtimeExecutable": "sh",
+      "runtimeArgs": ["-c", "d=$(mktemp -d) && mkdir -p \"$d/docs\" && cp -r site/* \"$d/\" && cp docs/*.png \"$d/docs/\" && cp public/icon.svg \"$d/\" && exec python3 -m http.server 8790 --bind 127.0.0.1 -d \"$d\""],
+      "port": 8790
+    }
   ]
 }

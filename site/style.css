@@ -190,6 +190,7 @@ code {
 /* Sections */
 .sec { padding: 64px 0; scroll-margin-top: 72px; }
 .alt-bg { background: var(--alt); border-block: 1px solid var(--line); }
+main > .alt-bg:last-child { border-bottom: 0; }
 .sec h2 { font-size: clamp(24px, 3.5vw, 32px); letter-spacing: -.015em; margin-bottom: 8px; }
 .sec .sub { color: var(--ink2); margin-bottom: 28px; max-width: 60ch; }
 
@@ -289,8 +290,12 @@ code {
 .foot-links a { color: var(--ink2); text-decoration: none; }
 .foot-links a:hover { color: var(--ink); text-decoration: underline; }
 
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.story-lead { max-width: 72ch; margin-bottom: 24px; }
+.story-cta { margin-top: 22px; }
+
 @media (max-width: 720px) {
-  .grid4, .shots2 { grid-template-columns: 1fr; }
+  .grid4, .grid3, .shots2 { grid-template-columns: 1fr; }
   .nav a { display: none; }
   .hero { padding-top: 32px; }
   .step { flex-direction: column; gap: 10px; }

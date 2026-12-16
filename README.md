@@ -10,6 +10,10 @@ Dành cho những giai đoạn đôi giày chạy nằm bám bụi góc cửa, m
 
 Không bảng xếp hạng, không kudos, không ai phán xét bạn đi bộ giữa chừng, và không gửi dữ liệu sức khỏe lên cloud bên thứ ba. App đọc trực tiếp từ **Garmin Connect** (Personal API chính thức), tự tính lại vùng nhịp tim thật, báo mỗi sáng hôm nay nên chạy hay nên nghỉ, rồi dẫn bạn quay lại từng bước bằng giáo án chạy xen đi bộ tự điều chỉnh theo nhịp tim và cảm nhận: mệt thì giữ mức, đau thì lùi, bận (hoặc tụt mood) thì bấm tạm dừng — tuyệt đối không bắt chạy bù.
 
+### Câu chuyện đằng sau
+
+App ra đời từ một buổi hướng dẫn người mới **vibe coding** cùng AI: thay vì làm Todo List cho có, làm luôn một app thật đọc đồng hồ Garmin. Trớ trêu là lúc đó đôi giày của tác giả đã nằm góc cửa hơn 70 ngày. Chân chưa chạy nhưng app phải chạy nhanh trước đã: lõi và vỏ app viết bằng **Rust + Tauri + SQLite**, bộ cài khoảng 3 MB. Phần phân tích vẫn là JavaScript thuần, và bot Telegram chạy lại chính đoạn JS đó trong QuickJS nhúng trong Rust. Vibe coding nhưng không ẩu: mọi thay đổi đều qua kiểm thử chạy thật app với Garmin giả lập.
+
 ## Giao diện
 
 ![Tổng quan Chán Chạy](docs/overview.png)

@@ -66,11 +66,16 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: Gom phẳng tệp và tạo mã kiểm tra SHA-256
+      - name: Gom phẳng, chuẩn hóa tên ASCII và tạo mã kiểm tra SHA-256
         working-directory: dist
         run: |
           find . -mindepth 2 -type f -exec mv -t . -- {} +
           find . -mindepth 1 -type d -empty -delete
+          for f in *; do
+            [ -f "$f" ] || continue
+            new="ChanChay_${f#*_}"
+            [ "$f" = "$new" ] || mv -- "$f" "$new"
+          done
           sha256sum * > SHA256SUMS.txt
       - name: Đăng GitHub Release
         env:

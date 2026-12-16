@@ -7,8 +7,10 @@
 <meta name="description" content="Tải miễn phí app Chán Chạy cho Mac và Windows. Đọc dữ liệu trực tiếp từ Garmin, báo hôm nay nên chạy hay nên nghỉ, giáo án chạy xen đi bộ không bắt chạy bù. Dữ liệu nằm trọn trên máy bạn.">
 <meta property="og:title" content="Chán Chạy — App chạy bộ cho người đang chán chạy">
 <meta property="og:description" content="Không bảng xếp hạng, không kudos, không bắt chạy bù. Tự đọc dữ liệu từ Garmin ngay trên máy tính của bạn.">
-<meta property="og:image" content="docs/overview.png">
+<meta property="og:url" content="https://viberace.github.io/ChanChay/">
+<meta property="og:image" content="https://viberace.github.io/ChanChay/docs/overview.png">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -23,6 +25,7 @@
       <a href="#tinh-nang">Tính năng</a>
       <a href="#cai-dat">Hướng dẫn cài</a>
       <a href="#hoi-dap">Hỏi đáp</a>
+      <a href="#cau-chuyen">Chuyện đằng sau</a>
       <button id="themeBtn" class="icon-btn" type="button" aria-label="Đổi giao diện Sáng/Tối" title="Đổi giao diện Sáng/Tối">☾</button>
     </nav>
   </div>
@@ -194,6 +197,41 @@
           <p>Không. Apple và Microsoft mặc định hiện cảnh báo với mọi phần mềm chưa trả phí đăng ký chứng chỉ ký số thương mại. Toàn bộ bộ cài được build tự động, công khai từ mã nguồn trên GitHub Actions kèm mã kiểm tra SHA-256.</p>
         </details>
       </div>
+    </div>
+  </section>
+
+  <section class="sec alt-bg" id="cau-chuyen">
+    <div class="wrap">
+      <h2>Câu chuyện đằng sau</h2>
+      <p class="sub">Một app chạy bộ ra đời đúng lúc tác giả… không chạy.</p>
+      <p class="story-lead">
+        Chán Chạy bắt đầu từ một buổi hướng dẫn người mới <strong>vibe coding</strong> cùng AI. Thay vì làm cái Todo List cho có,
+        tụi mình làm luôn một app thật: đọc đồng hồ Garmin thật, chạy trên máy thật, có người dùng thật (là chính tác giả).
+        Trớ trêu là lúc viết những dòng này, đôi giày của tác giả đã nằm góc cửa hơn 70 ngày —
+        nên app được thiết kế đúng cho người đang ở hoàn cảnh đó.
+      </p>
+      <div class="grid3">
+        <article class="card">
+          <div class="tag blue">Vibe coding</div>
+          <h3>Nghĩ tới đâu, bảo AI code tới đó</h3>
+          <p>Nhưng không ẩu: mỗi thay đổi đều qua bộ kiểm thử chạy thật app với Garmin, Telegram và thời tiết giả lập. Bộ cài được build công khai trên GitHub Actions kèm mã SHA-256.</p>
+        </article>
+        <article class="card">
+          <div class="tag warm">Rust (phần lớn)</div>
+          <h3>Chân chưa chạy, app phải chạy trước</h3>
+          <p>Lõi và vỏ app viết bằng Rust + Tauri + SQLite, bộ cài chỉ khoảng 3 MB. Phần phân tích vẫn là JavaScript thuần — bot Telegram chạy lại chính đoạn JS đó bên trong Rust, để lời nhắn luôn khớp giao diện.</p>
+        </article>
+        <article class="card">
+          <div class="tag good">Chống chán chạy</div>
+          <h3>Không bảng xếp hạng, không chạy bù</h3>
+          <p>Không kudos, không so pace. Sáng mệt thì app cấp luôn “Giấy xác nhận hôm nay được ở nhà”; nghỉ lâu thì nhắc nhẹ kiểu Duolingo rồi dẫn quay lại bằng chạy xen đi bộ.</p>
+        </article>
+      </div>
+      <p class="muted small story-cta">
+        Đang bỏ chạy lâu hơn 70 ngày? Bạn không cô đơn đâu.
+        <a href="#tai-ve">Tải app</a>, xuất một tờ giấy xin nghỉ gửi hội chạy cho vui, hoặc
+        <a href="https://github.com/VibeRace/ChanChay/issues" target="_blank" rel="noopener">kể chuyện / góp ý trên GitHub</a>.
+      </p>
     </div>
   </section>
 </main>
