@@ -122,13 +122,29 @@ function weeklyKm(cls = '') {
     table: { head: ['Tuần', 'km', 'Giờ', 'Số buổi', 'Dài nhất', 'Leo dốc (m)'], rows: w.map((x) => [dmy(x.week), n(x.km, 1), n(x.hours, 1), n(x.runs), n(x.long, 1), n(x.elev)]).reverse() } });
 }
 
+function nudgeCard(nudge) {
+  if (!nudge) return null;
+  const fun = isFunTone();
+  const title = fun ? nudge.title : nudge.plain.title;
+  const text = fun ? nudge.text : nudge.plain.text;
+  const cta = D.plan ? 'Xem giáo án chạy lại' : 'Bắt đầu chạy lại nhẹ nhàng';
+  return h('section', { class: 'card nudge', role: 'status' },
+    h('div', { class: 'nudge-ic', 'aria-hidden': 'true' }, ico('run')),
+    h('div', { class: 'nudge-body' },
+      h('p', { class: 'eyebrow' }, `Nhắc nhẹ · ${n(nudge.gap)} ngày chưa chạy`),
+      h('p', { class: 'nudge-title' }, title),
+      h('p', { class: 'muted' }, text)),
+    h('a', { class: 'btn primary nudge-cta', href: '#/giao-an' }, ico('calendar'), cta));
+}
+
 function overview() {
   const t = D.today, runs = D.acts.filter(A.isRun);
   const km = (a, b) => A.sum(runs.filter((x) => x.day > A.addDays(t, -a) && x.day <= A.addDays(t, -b)).map((x) => (x.distance ?? 0) / 1000));
   const now = km(7, 0), prev = km(14, 7), last = D.series.at(-1), vd = A.currentVdot(D.acts, t), hrv = A.vsBaseline(D.daily, 'hrv', t), rhr = A.vsBaseline(D.daily, 'rhr', t);
-  const notes = A.insights(D);
+  const allNotes = A.insights(D), nudge = allNotes.find((x) => x.kind === 'nudge'), notes = allNotes.filter((x) => x.kind !== 'nudge');
   return [
     todayCard(),
+    nudgeCard(nudge),
     tiles(
       tile('7 ngày qua', n(now, 1), 'km', `${signed(now - prev, 1)} km so với 7 ngày trước`),
       tile('Thể lực nền (CTL)', last ? n(last.ctl) : '–', '', last?.warmup ? 'Chưa đủ 42 ngày' : 'Càng cao càng chịu tải tốt'),

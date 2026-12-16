@@ -368,6 +368,28 @@ export function badges({ acts = [], plan = null, checkins = {}, shoes = [] }) {
   ];
 }
 
+/**
+ * Lời nhắc hài hước kiểu Duolingo khi người dùng nghỉ chạy từ 14 ngày trở lên.
+ * Trả về null nếu chưa đủ 14 ngày hoặc chưa từng có buổi chạy nào.
+ */
+export function runNudge(acts, today, shoes = []) {
+  const lastRun = acts.findLast(isRun), gap = lastRun ? diffDays(lastRun.day, today) : 0;
+  if (gap < 14) return null;
+  const activeShoe = shoes.find((s) => !s.retired)?.name;
+  const shoe = activeShoe ? `Đôi ${activeShoe}` : 'Đôi giày chạy';
+  const plain = { title: `Đã ${gap} ngày chưa chạy`, text: 'Khi quay lại, nên bắt đầu ngắn và nhẹ hơn mức trước khi nghỉ.' };
+  if (gap >= 60) {
+    return { gap, plain, title: `${gap} ngày chưa xỏ giày — ${shoe} sắp làm đơn ly hôn rồi!`,
+      text: 'Mạng nhện giăng từ mũi giày sang tủ dép rồi kìa. Đừng đợi có hứng nữa — chỉ cần 10 phút đi bộ nhanh + vài đoạn chạy cực chậm, không nhìn pace, không chạy bù!' };
+  }
+  if (gap >= 30) {
+    return { gap, plain, title: `${gap} ngày mất tích khỏi đường chạy rồi đấy!`,
+      text: `Garmin tưởng bạn chuyển hẳn sang bộ môn nằm ngửa rồi. Không sao, ai cũng có mùa chán chạy — quay lại từ mức 1 (2 phút chạy + 1 phút đi bộ), không ai phán xét đâu.` };
+  }
+  return { gap, plain, title: `Đã ${gap} ngày rồi — ${shoe} đang dỗi ở góc cửa kìa!`,
+    text: 'Chả cần chạy nhanh hay lập PR gì đâu. Xỏ giày ra đi bộ nhanh 15 phút cho đỡ quên mặt đường chạy nhé!' };
+}
+
 /** @param {{ acts: any[], daily: any[], series: any[], today: string, zones: any, prefs?: any, shoes?: any[], checkins?: Record<string, any> }} o */
 export function insights({ acts, daily, series, today, zones: config, prefs = null, shoes = [], checkins = {} }) {
   const out = [];
@@ -394,8 +416,8 @@ export function insights({ acts, daily, series, today, zones: config, prefs = nu
     }
   }
 
-  const lastRun = acts.findLast(isRun), gap = lastRun ? diffDays(lastRun.day, today) : 0;
-  if (gap >= 14) add('warning', `Đã ${gap} ngày chưa chạy`, 'Khi quay lại, nên bắt đầu ngắn và nhẹ hơn mức trước khi nghỉ.');
+  const nudge = runNudge(acts, today, shoes);
+  if (nudge) out.push({ level: 'warning', kind: 'nudge', gap: nudge.gap, title: nudge.title, text: nudge.text, plain: nudge.plain });
 
   const last = series.at(-1), bal = last && loadBalance(series, today);
   // Dưới khoảng 10 điểm CTL, vài phút chạy cũng làm các tỷ lệ nhảy mạnh nên không nhận định.

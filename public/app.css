@@ -227,6 +227,17 @@ h2.title .ic { width: 22px; height: 22px; color: var(--s1); }
 .today .facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink2); margin-top: 2px; }
 .today .facts span { display: inline-flex; align-items: center; gap: 5px; }
 .today .reasons { color: var(--ink2); }
+.nudge { display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--warning) 48%, var(--line));
+  border-left: 4px solid var(--s2); }
+.nudge-ic { width: 46px; height: 46px; border-radius: 14px; flex: none; display: grid; place-items: center; background: var(--s2); color: #fff; }
+.nudge-ic .ic { width: 24px; height: 24px; stroke-width: 2.1; }
+.nudge-body { flex: 1 1 260px; min-width: 0; display: grid; gap: 2px; }
+.nudge .eyebrow { font-size: 12px; font-weight: 650; color: var(--s2); text-transform: uppercase; letter-spacing: .04em; }
+.nudge-title { font-size: 17px; font-weight: 700; line-height: 1.35; }
+.nudge-cta { margin-left: auto; flex: none; }
+@media (max-width: 620px) { .nudge-cta { margin-left: 0; width: 100%; } }
 .plan-part { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 6px; }
 .plan-part h3 { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 8px; margin: 0; }
 .plan-part h3 .ic { color: var(--s1); width: 18px; height: 18px; }

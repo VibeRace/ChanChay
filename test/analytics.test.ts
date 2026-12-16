@@ -292,3 +292,13 @@ test('huy hiệu Chán Chạy (thành tích ngược)', () => {
   const got = Object.fromEntries(A.badges({ acts, plan: { pauses: [{ from: '2026-02-15' }] }, checkins }).map((b) => [b.id, b.done]));
   assert.deepEqual(got, { comeback: true, zone2: true, paused: true, streak3: true, checkin5: true, shoe100: false });
 });
+
+test('nhắc nhở kiểu Duolingo theo số ngày chưa chạy', () => {
+  assert.equal(A.runNudge([run('2026-12-10')], '2026-12-16'), null);
+  const n15 = A.runNudge([run('2026-12-01')], '2026-12-16', [{ id: 's1', name: 'Pegasus 41', from: '2026-01-01', retired: false }]);
+  assert.equal(n15?.gap, 15);
+  assert.match(n15?.title ?? '', /Pegasus 41/);
+  const n70 = A.runNudge([run('2026-10-07')], '2026-12-16');
+  assert.equal(n70?.gap, 70);
+  assert.match(n70?.title ?? '', /ly hôn/);
+});
