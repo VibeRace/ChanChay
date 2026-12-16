@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chán Chạy — App chạy bộ Garmin cho người đang tụt mood</title>
+<meta name="description" content="Tải miễn phí app Chán Chạy cho Mac và Windows. Đọc dữ liệu trực tiếp từ Garmin, báo hôm nay nên chạy hay nên nghỉ, giáo án chạy xen đi bộ không bắt chạy bù. Dữ liệu nằm trọn trên máy bạn.">
+<meta property="og:title" content="Chán Chạy — App chạy bộ cho người đang chán chạy">
+<meta property="og:description" content="Không bảng xếp hạng, không kudos, không bắt chạy bù. Tự đọc dữ liệu từ Garmin ngay trên máy tính của bạn.">
+<meta property="og:image" content="docs/overview.png">
+<meta property="og:type" content="website">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#">
+      <img src="icon.svg" alt="" width="28" height="28">
+      <span>Chán Chạy</span>
+    </a>
+    <nav class="nav" aria-label="Điều hướng">
+      <a href="#tinh-nang">Tính năng</a>
+      <a href="#cai-dat">Hướng dẫn cài</a>
+      <a href="#hoi-dap">Hỏi đáp</a>
+      <button id="themeBtn" class="icon-btn" type="button" aria-label="Đổi giao diện Sáng/Tối" title="Đổi giao diện Sáng/Tối">☾</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <p class="pill">Miễn phí · Mã nguồn mở · Dữ liệu nằm trọn trên máy bạn</p>
+      <h1>Dành cho những ngày đôi giày chạy nằm bám bụi góc cửa.</h1>
+      <p class="lead">
+        Mở mạng xã hội thấy thiên hạ toàn pace 4–5 còn mình chỉ muốn đắp chăn?
+        <strong>Chán Chạy</strong> đọc dữ liệu trực tiếp từ đồng hồ Garmin của bạn, báo mỗi sáng hôm nay nên chạy hay nên nghỉ,
+        và dẫn bạn quay lại từng bước bằng giáo án chạy xen đi bộ — tuyệt đối không bắt chạy bù.
+      </p>
+
+      <div class="dl-box" id="tai-ve">
+        <div class="dl-main">
+          <a id="primaryBtn" class="btn primary big" href="https://github.com/VibeRace/ChanChay/releases/latest" target="_blank" rel="noopener">
+            Tải miễn phí cho máy tính
+          </a>
+          <button id="copyBtn" class="btn big" type="button" hidden>
+            Sao chép link để mở trên máy tính
+          </button>
+        </div>
+        <p id="dlHint" class="muted small">Đang kiểm tra bản phát hành mới nhất…</p>
+        <div class="dl-alts" id="dlAlts">
+          <a id="linkMacArm" class="alt" href="https://github.com/VibeRace/ChanChay/releases/latest" target="_blank" rel="noopener">Mac (chip M1–M4)</a>
+          <a id="linkMacIntel" class="alt" href="https://github.com/VibeRace/ChanChay/releases/latest" target="_blank" rel="noopener">Mac đời cũ (Intel)</a>
+          <a id="linkWin" class="alt" href="https://github.com/VibeRace/ChanChay/releases/latest" target="_blank" rel="noopener">Windows (.exe)</a>
+        </div>
+        <p class="muted tiny" id="chipTip">
+          Không rõ máy Mac dùng chip nào? Bấm biểu tượng quả táo <strong></strong> góc trên bên trái → <strong>Giới thiệu máy Mac này</strong> (nếu thấy Apple M1/M2/M3/M4 thì chọn bản M1–M4).
+        </p>
+      </div>
+
+      <div class="trust">
+        <span>✓ Không cần tạo tài khoản mới</span>
+        <span>✓ Không gửi dữ liệu lên máy chủ ngoài</span>
+        <span>✓ Không bảng xếp hạng, không phán xét</span>
+      </div>
+
+      <figure class="shot-hero">
+        <img src="docs/overview.png" alt="Màn hình Tổng quan của Chán Chạy" loading="eager">
+      </figure>
+    </div>
+  </section>
+
+  <section class="sec" id="tinh-nang">
+    <div class="wrap">
+      <h2>Khác gì với app chạy bộ thông thường?</h2>
+      <p class="sub">Thiết kế để bạn duy trì thói quen chạy bền lâu, thay vì chạy kiệt sức để khoe thành tích.</p>
+      <div class="grid4">
+        <article class="card">
+          <div class="tag good">Mỗi sáng</div>
+          <h3>Thẻ Hôm nay &amp; "Giấy xin nghỉ chạy"</h3>
+          <p>Dựa vào nhịp tim nghỉ, giấc ngủ và cảm nhận gần nhất để khuyên hôm nay nên chạy, chạy nhẹ hay nghỉ. Xuất ảnh vuông 1080×1080 đóng dấu <em>ĐƯỢC PHÉP NGHỈ</em> chỉ bằng 1 bấm.</p>
+        </article>
+        <article class="card">
+          <div class="tag warm">Nhắc nhẹ kiểu Duolingo</div>
+          <h3>Gọi tên đôi giày đang bám bụi</h3>
+          <p>Nghỉ chạy 14, 30 hay 60+ ngày, app nhắc vui nhẹ nhàng rủ ra đi bộ 15 phút cho đỡ quên mặt đường chạy — không mắng, không áp lực.</p>
+        </article>
+        <article class="card">
+          <div class="tag blue">Tự điều chỉnh</div>
+          <h3>Giáo án chạy lại 8 mức</h3>
+          <p>Chạy xen đi bộ nhẹ nhàng. Mệt thì giữ mức, đau thì tự lùi, bận thì bấm tạm dừng — lỡ buổi thì bỏ qua, tuyệt đối không bắt chạy bù.</p>
+        </article>
+        <article class="card">
+          <div class="tag neutral">Riêng tư 100%</div>
+          <h3>Dữ liệu nằm gọn trên máy bạn</h3>
+          <p>Kết nối thẳng với Garmin Personal API chính thức. Không lưu GPS, không máy chủ trung gian, xuất CSV mở bằng Excel hoặc sao lưu bất kỳ lúc nào.</p>
+        </article>
+      </div>
+
+      <div class="shots2">
+        <figure class="shot">
+          <img src="docs/plan.png" alt="Giáo án chạy lại 8 mức trong Chán Chạy" loading="lazy">
+          <figcaption>Giáo án 8 mức chạy xen đi bộ, tự điều chỉnh theo nhịp tim và cảm nhận sau mỗi buổi.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="docs/run.png" alt="Phân tích chi tiết buổi chạy từ file FIT" loading="lazy">
+          <figcaption>Phân tích sâu từng buổi chạy từ file FIT: tách chạy/đi bộ, nhịp tim, độ cao, từng hiệp và từng km.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt-bg" id="cai-dat">
+    <div class="wrap">
+      <h2>Hướng dẫn cài đặt trong 3 phút</h2>
+      <p class="sub">Làm theo đúng 3 bước dưới đây — không cần biết lập trình hay dùng dòng lệnh.</p>
+
+      <div class="tabs" role="tablist" aria-label="Chọn hệ điều hành">
+        <button class="tab" role="tab" aria-selected="true" data-os="mac" type="button">Máy Mac (macOS)</button>
+        <button class="tab" role="tab" aria-selected="false" data-os="win" type="button">Máy Windows</button>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="num">1</span>
+          <div class="step-body">
+            <h3>Tải và mở app trên máy tính</h3>
+            <div class="os-pane" data-pane="mac">
+              <p>Tải file <code>.dmg</code> ở đầu trang, nhấp đúp để mở rồi <strong>kéo biểu tượng Chán Chạy vào thư mục Applications</strong>.</p>
+              <div class="callout">
+                <strong>Lưu ý lần mở đầu tiên trên Mac:</strong> Vì đây là dự án miễn phí mã nguồn mở chưa mua chứng chỉ ký số của Apple (99 USD/năm), macOS sẽ hiện cảnh báo <em>"không thể xác minh nhà phát triển"</em>. Cách mở rất đơn giản:
+                <ul>
+                  <li>Nhấp <strong>chuột phải</strong> vào <strong>Chán Chạy</strong> trong Applications → chọn <strong>Mở (Open)</strong> → bấm <strong>Mở</strong>.</li>
+                  <li>Nếu macOS vẫn chặn: mở <strong>Cài đặt hệ thống (System Settings)</strong> → <strong>Quyền riêng tư &amp; Bảo mật (Privacy &amp; Security)</strong> → kéo xuống bấm <strong>Vẫn mở (Open Anyway)</strong>.</li>
+                </ul>
+              </div>
+            </div>
+            <div class="os-pane" data-pane="win" hidden>
+              <p>Tải file <code>…-setup.exe</code> ở đầu trang rồi nhấp đúp để cài đặt bình thường (chỉ mất vài giây).</p>
+              <div class="callout">
+                <strong>Lưu ý khi Windows SmartScreen hiện màn hình xanh:</strong> Vì đây là dự án miễn phí mã nguồn mở chưa mua chứng chỉ ký số của Microsoft, Windows sẽ cảnh báo ở lần chạy đầu. Bạn chỉ cần bấm <strong>Thông tin thêm (More info)</strong> → chọn <strong>Vẫn chạy (Run anyway)</strong>.
+              </div>
+            </div>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="num">2</span>
+          <div class="step-body">
+            <h3>Lấy "chìa khóa" Garmin (mất 1 phút)</h3>
+            <p>Chán Chạy dùng <strong>Personal API key</strong> chính thức của Garmin để chỉ đọc dữ liệu của riêng bạn mà không cần nhập mật khẩu Garmin.</p>
+            <ol class="substeps">
+              <li>Bấm mở trang cài đặt Garmin: <a class="btn small-btn" href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">Mở Garmin Connect →</a></li>
+              <li>Đăng nhập tài khoản Garmin của bạn, bấm nút tạo <strong>Personal API key</strong> mới.</li>
+              <li><strong>Sao chép ngay dãy ký tự vừa tạo</strong> (Garmin chỉ hiển thị key này duy nhất 1 lần).</li>
+            </ol>
+          </div>
+        </li>
+
+        <li class="step">
+          <span class="num">3</span>
+          <div class="step-body">
+            <h3>Dán vào Chán Chạy và bắt đầu</h3>
+            <p>Mở app <strong>Chán Chạy</strong>, dán key vừa sao chép, chọn ngày muốn bắt đầu tải lịch sử rồi bấm <strong>Kết nối và tải dữ liệu</strong>. App sẽ tự đồng bộ các buổi chạy, giấc ngủ và nhịp tim về máy của bạn.</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="sec" id="hoi-dap">
+    <div class="wrap">
+      <h2>Câu hỏi thường gặp</h2>
+      <div class="faq">
+        <details open>
+          <summary>Dữ liệu sức khỏe của tôi có bị gửi đi đâu không?</summary>
+          <p>Không. Toàn bộ số liệu chạy bộ, giấc ngủ, nhịp tim và Garmin API key được lưu trong một file cơ sở dữ liệu ngay trên máy tính của bạn. App chỉ kết nối trực tiếp tới Garmin (và Open-Meteo để xem nhiệt độ nếu bạn tự điền tên thành phố trong Cài đặt).</p>
+        </details>
+        <details>
+          <summary>App có miễn phí hoàn toàn không?</summary>
+          <p>Hoàn toàn miễn phí, không quảng cáo, không gói thuê bao. Mã nguồn được công khai theo giấy phép MIT để ai cũng có thể kiểm tra.</p>
+        </details>
+        <details>
+          <summary>Đồng hồ Garmin nào dùng được?</summary>
+          <p>Mọi đồng hồ Garmin đồng bộ được với Garmin Connect (Forerunner, Fenix, Venu, Instinct, Vivoactive…). Các chỉ số nào đồng hồ bạn không có (như HRV hay điểm ngủ) app sẽ tự ẩn gọn gàng.</p>
+        </details>
+        <details>
+          <summary>Tôi không đeo đồng hồ khi ngủ có dùng được không?</summary>
+          <p>Vẫn dùng được bình thường. Tuy nhiên nếu bạn đeo đồng hồ khi ngủ từ 7 đêm trở lên, app sẽ tính được vùng nhịp tim riêng và đánh giá mức sẵn sàng buổi sáng chính xác hơn nhiều.</p>
+        </details>
+        <details>
+          <summary>Cảnh báo của macOS / Windows có phải virus không?</summary>
+          <p>Không. Apple và Microsoft mặc định hiện cảnh báo với mọi phần mềm chưa trả phí đăng ký chứng chỉ ký số thương mại. Toàn bộ bộ cài được build tự động, công khai từ mã nguồn trên GitHub Actions kèm mã kiểm tra SHA-256.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <strong>Chán Chạy</strong> · Bỏ qua pace, không cần chạy bù.
+      <p class="muted tiny">Dự án cá nhân mã nguồn mở theo giấy phép MIT, không liên kết hay được bảo chứng bởi Garmin.</p>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/VibeRace/ChanChay/releases/latest" target="_blank" rel="noopener">Tất cả bản tải</a>
+      <a href="https://github.com/VibeRace/ChanChay" target="_blank" rel="noopener">Mã nguồn (GitHub)</a>
+      <a href="https://github.com/VibeRace/ChanChay/issues" target="_blank" rel="noopener">Báo lỗi / Góp ý</a>
+    </div>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>

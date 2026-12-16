@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/VibeRace/ChanChay?label=Desktop)](https://github.com/VibeRace/ChanChay/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> **Tải app Desktop (Mac & Windows):** [GitHub Releases](https://github.com/VibeRace/ChanChay/releases/latest) · Không cần máy chủ, không cần Node.js, dữ liệu nằm trọn trên máy bạn.
+> **Trang tải app & hướng dẫn cho người dùng (Mac & Windows):** [viberace.github.io/ChanChay](https://viberace.github.io/ChanChay) · Không cần máy chủ, không cần Node.js, dữ liệu nằm trọn trên máy bạn.
 
 Dành cho những giai đoạn đôi giày chạy nằm bám bụi góc cửa, mở mạng xã hội thấy thiên hạ toàn pace 4–5 còn mình chỉ muốn đắp chăn — nhưng đâu đó vẫn hơi nhớ cảm giác thở hổn hển ngoài công viên.
 
