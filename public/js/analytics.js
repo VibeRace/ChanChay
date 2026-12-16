@@ -379,15 +379,15 @@ export function runNudge(acts, today, shoes = []) {
   const shoe = activeShoe ? `Đôi ${activeShoe}` : 'Đôi giày chạy';
   const plain = { title: `Đã ${gap} ngày chưa chạy`, text: 'Khi quay lại, nên bắt đầu ngắn và nhẹ hơn mức trước khi nghỉ.' };
   if (gap >= 60) {
-    return { gap, plain, title: `${gap} ngày chưa xỏ giày — ${shoe} sắp làm đơn ly hôn rồi!`,
-      text: 'Mạng nhện giăng từ mũi giày sang tủ dép rồi kìa. Đừng đợi có hứng nữa — chỉ cần 10 phút đi bộ nhanh + vài đoạn chạy cực chậm, không nhìn pace, không chạy bù!' };
+    return { gap, plain, title: `${gap} ngày chưa xỏ giày — ${shoe} sắp hóa cổ vật trưng bày rồi đấy!`,
+      text: 'Mạng nhện giăng từ mũi giày sang kệ dép rồi kìa. Đừng chờ "đầu tuần sau" hay "đủ hứng" nữa — hôm nay đi bộ nhanh 10 phút + chạy lững thững vài đoạn, bỏ qua pace, không chạy bù!' };
   }
   if (gap >= 30) {
-    return { gap, plain, title: `${gap} ngày mất tích khỏi đường chạy rồi đấy!`,
-      text: `Garmin tưởng bạn chuyển hẳn sang bộ môn nằm ngửa rồi. Không sao, ai cũng có mùa chán chạy — quay lại từ mức 1 (2 phút chạy + 1 phút đi bộ), không ai phán xét đâu.` };
+    return { gap, plain, title: `${gap} ngày vắng bóng — cô bán xôi đầu ngõ tưởng bạn chuyển nhà rồi!`,
+      text: 'Đồng hồ Garmin sắp nghĩ bạn đổi hẳn sang bộ môn nằm điều hòa chuyên nghiệp. Không sao, ai chẳng có mùa lười — xỏ giày làm nhẹ 15 phút chạy xen đi bộ, chậm hơn người đi dạo cũng chẳng sao!' };
   }
-  return { gap, plain, title: `Đã ${gap} ngày rồi — ${shoe} đang dỗi ở góc cửa kìa!`,
-    text: 'Chả cần chạy nhanh hay lập PR gì đâu. Xỏ giày ra đi bộ nhanh 15 phút cho đỡ quên mặt đường chạy nhé!' };
+  return { gap, plain, title: `Đã ${gap} ngày rồi — ${shoe} ngoài hiên bắt đầu "giận tím người" kìa!`,
+    text: 'Chả cần chạy nhanh hay lập PR gì đâu. Xỏ giày ra đi bộ vòng công viên 15 phút cho đỡ quên đường ra khỏi nhà nhé!' };
 }
 
 /** @param {{ acts: any[], daily: any[], series: any[], today: string, zones: any, prefs?: any, shoes?: any[], checkins?: Record<string, any> }} o */

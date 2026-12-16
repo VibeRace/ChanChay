@@ -12,9 +12,6 @@ pub async fn handle(d: &Desk, req: Request<Vec<u8>>) -> Response<Vec<u8>> {
     let path = req.uri().path().to_string();
     if !path.starts_with("/api/") { return asset(&path); }
     let method = req.method().as_str().to_string();
-    if method == "POST" && path == "/api/export-png" {
-        return api::respond(export_png(d, req.uri().query(), req.body()));
-    }
     let force = req.uri().query().is_some_and(|q| q.split('&').any(|p| p == "force=1"));
     let body: Value = if req.body().is_empty() {
         Value::Null
@@ -56,6 +53,7 @@ async fn own(d: &Desk, method: &str, path: &str, b: &Value) -> Option<ApiResult>
         },
         ("POST", "/api/export") => export(d),
         ("POST", "/api/export-csv") => export_csv(d),
+        ("POST", "/api/export-png") => export_png(d, b),
         ("POST", "/api/open-folder") => { open_folder(&st.dir); ok() }
         ("POST", "/api/logout") => ok(),
         _ => return None,
@@ -169,21 +167,29 @@ fn export_csv(d: &Desk) -> ApiResult {
     Ok(Body::Json(json!({ "path": file.to_string_lossy() })))
 }
 
-/// Lưu ảnh thẻ PNG (từ Canvas) trực tiếp vào thư mục Tải về trên Desktop.
-fn export_png(d: &Desk, query: Option<&str>, bytes: &[u8]) -> ApiResult {
+/// Lưu ảnh thẻ PNG (base64 trong JSON) trực tiếp vào thư mục Tải về trên Desktop.
+/// Gửi bằng chuỗi JSON thay vì Blob để tránh lỗi WKWebView trên macOS làm rỗng body với giao thức runlab://.
+fn export_png(d: &Desk, b: &Value) -> ApiResult {
     use tauri::Manager;
+    let raw = b["data"].as_str().ok_or_else(|| bad("Thiếu dữ liệu ảnh"))?;
+    let raw = raw.strip_prefix("data:image/png;base64,").unwrap_or(raw);
+    let bytes = api::decode_base64(raw).map_err(|_| bad("Dữ liệu ảnh không hợp lệ"))?;
     if bytes.len() < 8 || bytes.len() > 8 * 1024 * 1024 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" {
         return Err(bad("Ảnh PNG không hợp lệ"));
     }
-    let raw_name = query.and_then(|q| q.split('&').find_map(|p| p.strip_prefix("name="))).unwrap_or("chanchay-hom-nay.png");
+    let raw_name = b["filename"].as_str().unwrap_or("chanchay-hom-nay.png");
     let ok_name = !raw_name.is_empty() && raw_name.len() <= 64 && raw_name.ends_with(".png")
-        && raw_name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+        && raw_name.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
         && !raw_name.contains("..");
     let name = if ok_name { raw_name } else { "chanchay-hom-nay.png" };
     let dir = d.app.path().download_dir().unwrap_or_else(|_| d.core.dir.clone());
     let file = dir.join(name);
-    api::write_atomic(&file, bytes).map_err(|e| ApiError(500, format!("Không lưu được ảnh: {e}")))?;
-    Ok(Body::Json(json!({ "path": file.to_string_lossy() })))
+    if api::write_atomic(&file, &bytes).is_ok() {
+        return Ok(Body::Json(json!({ "path": file.to_string_lossy() })));
+    }
+    let fallback = d.core.dir.join(name);
+    api::write_atomic(&fallback, &bytes).map_err(|e| ApiError(500, format!("Không lưu được ảnh: {e}")))?;
+    Ok(Body::Json(json!({ "path": fallback.to_string_lossy() })))
 }
 
 fn open_folder(dir: &std::path::Path) {

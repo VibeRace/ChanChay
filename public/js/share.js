@@ -110,13 +110,13 @@ export async function shareTodayCard({ dateLabel, level, verdict, facts = [], re
     }
   }
 
-  // Câu kết vui (nếu bật giọng văn vui)
+  // Câu kết vui (nếu bật giọng văn vui) — giới hạn bề rộng để không đè lên con dấu góc phải
   if (fun) {
     ctx.fillStyle = '#e5e7eb';
-    ctx.font = font(500, 28);
-    const lines = wrap(ctx, CLOSING[level] ?? CLOSING.go, S - 224);
-    let cy = S - 230 - (lines.length - 1) * 38;
-    for (const ln of lines) { ctx.fillText(ln, 112, cy); cy += 38; }
+    ctx.font = font(500, 26);
+    const lines = wrap(ctx, CLOSING[level] ?? CLOSING.go, S - 520);
+    let cy = S - 220 - (lines.length - 1) * 36;
+    for (const ln of lines) { ctx.fillText(ln, 112, cy); cy += 36; }
   }
 
   // Con dấu nghiêng góc phải dưới
@@ -139,15 +139,16 @@ export async function shareTodayCard({ dateLabel, level, verdict, facts = [], re
   ctx.font = font(500, 24);
   ctx.fillText('chanchay · Bỏ qua pace, không cần chạy bù', 112, S - 104);
 
-  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
-  if (!blob) throw new Error('Không tạo được ảnh');
   const filename = level === 'go' ? 'chanchay-hom-nay.png' : 'giay-xin-nghi-chay.png';
   if (desktop) {
-    const r = await fetch(`/api/export-png?name=${encodeURIComponent(filename)}`, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob });
+    const data = c.toDataURL('image/png');
+    const r = await fetch('/api/export-png', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename, data }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error ?? `Lỗi HTTP ${r.status}`);
     return { status: 'saved', path: j.path };
   }
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
+  if (!blob) throw new Error('Không tạo được ảnh');
   const file = new File([blob], filename, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: 'Chán Chạy' }); return { status: 'shared' }; }

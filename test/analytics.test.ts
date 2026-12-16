@@ -300,5 +300,5 @@ test('nhắc nhở kiểu Duolingo theo số ngày chưa chạy', () => {
   assert.match(n15?.title ?? '', /Pegasus 41/);
   const n70 = A.runNudge([run('2026-10-07')], '2026-12-16');
   assert.equal(n70?.gap, 70);
-  assert.match(n70?.title ?? '', /ly hôn/);
+  assert.match(n70?.title ?? '', /cổ vật/);
 });

@@ -2,6 +2,7 @@
 //! (desktop: cài đặt, sao lưu; máy chủ: đăng nhập, relay, Telegram) rồi chuyển phần còn lại vào `route`.
 use crate::garmin::{self, GarminError};
 use crate::{db, sync, St};
+use base64::Engine;
 use chrono::{Datelike, NaiveDate, Weekday};
 use http::{header, Response};
 use rusqlite::Connection;
@@ -61,6 +62,11 @@ pub fn content_type(name: &str) -> &'static str {
 
 pub fn is_day(s: &str) -> bool { s.len() == 10 && NaiveDate::parse_from_str(s, "%Y-%m-%d").is_ok() }
 fn is_id(s: &str) -> bool { !s.is_empty() && s.len() <= 18 && s.bytes().all(|c| c.is_ascii_digit()) }
+
+/// Giải mã base64 chuẩn (dùng cho ảnh PNG xuất từ Canvas trên app Desktop).
+pub fn decode_base64(s: &str) -> Result<Vec<u8>, ()> {
+    base64::engine::general_purpose::STANDARD.decode(s.trim()).map_err(|_| ())
+}
 
 /// Ghi file nguyên tử (ghi file tạm cùng thư mục rồi đổi tên) để không bao giờ để lại file ghi dở.
 pub fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
