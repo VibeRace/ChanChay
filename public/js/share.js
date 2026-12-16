@@ -32,11 +32,18 @@ function wrap(ctx, text, maxW) {
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
+  if (typeof ctx.roundRect === 'function') { ctx.roundRect(x, y, w, h, r); return; }
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
 }
 
-/** Vẽ và tải về (hoặc mở chia sẻ trên điện thoại) ảnh PNG của thẻ Hôm nay. */
-export async function shareTodayCard({ dateLabel, level, verdict, facts = [], reasons = [], fun = true }) {
+/** Vẽ và tải về (hoặc mở chia sẻ trên điện thoại, lưu vào Tải về trên Desktop) ảnh PNG của thẻ Hôm nay. */
+export async function shareTodayCard({ dateLabel, level, verdict, facts = [], reasons = [], fun = true, desktop = false }) {
   const S = 1080, c = document.createElement('canvas');
   c.width = S; c.height = S;
   const ctx = c.getContext('2d');
@@ -135,14 +142,20 @@ export async function shareTodayCard({ dateLabel, level, verdict, facts = [], re
   const blob = await new Promise((ok) => c.toBlob(ok, 'image/png'));
   if (!blob) throw new Error('Không tạo được ảnh');
   const filename = level === 'go' ? 'chanchay-hom-nay.png' : 'giay-xin-nghi-chay.png';
+  if (desktop) {
+    const r = await fetch(`/api/export-png?name=${encodeURIComponent(filename)}`, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: blob });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error ?? `Lỗi HTTP ${r.status}`);
+    return { status: 'saved', path: j.path };
+  }
   const file = new File([blob], filename, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: 'Chán Chạy' }); return 'shared'; }
-    catch (e) { if (e?.name === 'AbortError') return 'cancelled'; }
+    try { await navigator.share({ files: [file], title: 'Chán Chạy' }); return { status: 'shared' }; }
+    catch (e) { if (e?.name === 'AbortError') return { status: 'cancelled' }; }
   }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
-  return 'downloaded';
+  return { status: 'downloaded' };
 }

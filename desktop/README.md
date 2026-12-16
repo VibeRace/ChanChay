@@ -41,7 +41,7 @@ cd desktop/src-tauri
 cargo tauri build
 ```
 
-Bộ cài nằm trong `target/release/bundle/` ở gốc dự án (`dmg/` trên Mac, `nsis/` và `msi/` trên Windows).
+Bộ cài nằm trong `target/release/bundle/` ở gốc dự án (`dmg/` trên Mac, `nsis/` trên Windows).
 Muốn build và phát hành cho cả Mac Apple Silicon, Mac Intel và Windows, đẩy mã lên GitHub rồi tạo tag:
 
 ```bash

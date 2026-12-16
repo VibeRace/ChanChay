@@ -12,6 +12,9 @@ pub async fn handle(d: &Desk, req: Request<Vec<u8>>) -> Response<Vec<u8>> {
     let path = req.uri().path().to_string();
     if !path.starts_with("/api/") { return asset(&path); }
     let method = req.method().as_str().to_string();
+    if method == "POST" && path == "/api/export-png" {
+        return api::respond(export_png(d, req.uri().query(), req.body()));
+    }
     let force = req.uri().query().is_some_and(|q| q.split('&').any(|p| p == "force=1"));
     let body: Value = if req.body().is_empty() {
         Value::Null
@@ -52,6 +55,7 @@ async fn own(d: &Desk, method: &str, path: &str, b: &Value) -> Option<ApiResult>
             Err(e) => Err(e.into()),
         },
         ("POST", "/api/export") => export(d),
+        ("POST", "/api/export-csv") => export_csv(d),
         ("POST", "/api/open-folder") => { open_folder(&st.dir); ok() }
         ("POST", "/api/logout") => ok(),
         _ => return None,
@@ -152,6 +156,33 @@ fn export(d: &Desk) -> ApiResult {
         let _ = std::fs::remove_file(&tmp);
         return Err(e);
     }
+    Ok(Body::Json(json!({ "path": file.to_string_lossy() })))
+}
+
+/// Xuất CSV toàn bộ lịch sử hoạt động trực tiếp vào thư mục Tải về (tránh WKWebView điều hướng khi dùng <a download>).
+fn export_csv(d: &Desk) -> ApiResult {
+    use tauri::Manager;
+    let bytes = api::csv_bytes(&d.core)?;
+    let dir = d.app.path().download_dir().unwrap_or_else(|_| d.core.dir.clone());
+    let file = dir.join(format!("ChanChay-{}.csv", chrono::Local::now().format("%Y%m%d-%H%M")));
+    api::write_atomic(&file, &bytes).map_err(|e| ApiError(500, format!("Không lưu được file CSV: {e}")))?;
+    Ok(Body::Json(json!({ "path": file.to_string_lossy() })))
+}
+
+/// Lưu ảnh thẻ PNG (từ Canvas) trực tiếp vào thư mục Tải về trên Desktop.
+fn export_png(d: &Desk, query: Option<&str>, bytes: &[u8]) -> ApiResult {
+    use tauri::Manager;
+    if bytes.len() < 8 || bytes.len() > 8 * 1024 * 1024 || &bytes[..8] != b"\x89PNG\r\n\x1a\n" {
+        return Err(bad("Ảnh PNG không hợp lệ"));
+    }
+    let raw_name = query.and_then(|q| q.split('&').find_map(|p| p.strip_prefix("name="))).unwrap_or("chanchay-hom-nay.png");
+    let ok_name = !raw_name.is_empty() && raw_name.len() <= 64 && raw_name.ends_with(".png")
+        && raw_name.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+        && !raw_name.contains("..");
+    let name = if ok_name { raw_name } else { "chanchay-hom-nay.png" };
+    let dir = d.app.path().download_dir().unwrap_or_else(|_| d.core.dir.clone());
+    let file = dir.join(name);
+    api::write_atomic(&file, bytes).map_err(|e| ApiError(500, format!("Không lưu được ảnh: {e}")))?;
     Ok(Body::Json(json!({ "path": file.to_string_lossy() })))
 }
 

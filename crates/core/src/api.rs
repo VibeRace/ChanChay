@@ -25,19 +25,23 @@ pub enum Body {
     Json(Value),
     /// Nội dung, kiểu, Cache-Control.
     Bytes(Vec<u8>, &'static str, &'static str),
+    /// Tệp tải về: nội dung, kiểu, tên tệp (gắn Content-Disposition: attachment).
+    Attachment(Vec<u8>, &'static str, &'static str),
 }
 pub type ApiResult = Result<Body, ApiError>;
 pub fn ok() -> ApiResult { Ok(Body::Json(json!({ "ok": true }))) }
 
 /// Trả lời JSON; lỗi thành {"error": "..."} kèm mã HTTP.
 pub fn respond(r: ApiResult) -> Response<Vec<u8>> {
-    let (status, ct, cache, bytes) = match r {
-        Ok(Body::Json(v)) => (200, "application/json", "no-store", v.to_string().into_bytes()),
-        Ok(Body::Bytes(b, ct, cache)) => (200, ct, cache, b),
-        Err(ApiError(s, m)) => (s, "application/json", "no-store", json!({ "error": m }).to_string().into_bytes()),
+    let (status, ct, cache, disp, bytes) = match r {
+        Ok(Body::Json(v)) => (200, "application/json", "no-store", None, v.to_string().into_bytes()),
+        Ok(Body::Bytes(b, ct, cache)) => (200, ct, cache, None, b),
+        Ok(Body::Attachment(b, ct, name)) => (200, ct, "no-store", Some(format!("attachment; filename=\"{name}\"")), b),
+        Err(ApiError(s, m)) => (s, "application/json", "no-store", None, json!({ "error": m }).to_string().into_bytes()),
     };
-    Response::builder().status(status).header(header::CONTENT_TYPE, ct).header(header::CACHE_CONTROL, cache)
-        .body(bytes).unwrap_or_else(|_| Response::new(Vec::new()))
+    let mut b = Response::builder().status(status).header(header::CONTENT_TYPE, ct).header(header::CACHE_CONTROL, cache);
+    if let Some(d) = disp { b = b.header(header::CONTENT_DISPOSITION, d); }
+    b.body(bytes).unwrap_or_else(|_| Response::new(Vec::new()))
 }
 
 pub fn content_type(name: &str) -> &'static str {
@@ -271,8 +275,8 @@ fn csv_cell(v: &str) -> String {
     if v.contains([',', '"', '\n', '\r']) { format!("\"{}\"", v.replace('"', "\"\"")) } else { v.to_string() }
 }
 
-/// Xuất toàn bộ lịch sử hoạt động (kèm cảm nhận & ghi chú) ra CSV chuẩn UTF-8 (có BOM cho Excel).
-fn export_csv(st: &St) -> ApiResult {
+/// Tạo nội dung CSV chuẩn UTF-8 (có BOM cho Excel) cho toàn bộ lịch sử hoạt động kèm cảm nhận & ghi chú.
+pub fn csv_bytes(st: &St) -> Result<Vec<u8>, ApiError> {
     let c = st.conn();
     let checkins = db::meta_json(&c, "checkins", json!({}));
     let rows = db::rows(&c, "SELECT id, day, start_local, name, type, distance, duration, speed, hr, hr_max, elev_gain, load, wx_temp, wx_dew FROM activities ORDER BY start_local DESC", &[])?;
@@ -296,5 +300,10 @@ fn export_csv(st: &St) -> ApiResult {
         out.push_str(&cols.join(","));
         out.push('\n');
     }
-    Ok(Body::Bytes(out.into_bytes(), "text/csv; charset=utf-8", "no-store"))
+    Ok(out.into_bytes())
+}
+
+/// Xuất toàn bộ lịch sử hoạt động (kèm cảm nhận & ghi chú) ra CSV chuẩn UTF-8 (có BOM cho Excel).
+fn export_csv(st: &St) -> ApiResult {
+    Ok(Body::Attachment(csv_bytes(st)?, "text/csv; charset=utf-8", "chanchay.csv"))
 }

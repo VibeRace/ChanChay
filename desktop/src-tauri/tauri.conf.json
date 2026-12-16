@@ -10,7 +10,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["app", "dmg", "nsis", "msi"],
+    "targets": ["app", "dmg", "nsis"],
     "category": "HealthcareAndFitness",
     "shortDescription": "Đồng bộ và phân tích dữ liệu Garmin ngay trên máy",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],

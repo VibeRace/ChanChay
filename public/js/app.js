@@ -255,9 +255,10 @@ function todayCard() {
   const shareLabel = r.level === 'go' ? 'Xuất thẻ hôm nay' : 'Xuất giấy xin nghỉ';
   const shareBtn = h('button', { class: 'btn share-btn', type: 'button', onclick: async () => {
     try {
-      const res = await shareTodayCard({ dateLabel: `${dow(D.today)} ${dm(D.today)}`, level: r.level, verdict: R.VERDICT[r.level], facts: factTexts, reasons: r.reasons, fun: isFunTone() });
-      if (res === 'downloaded') toast('Đã tải ảnh thẻ hôm nay', 'download');
-      else if (res === 'shared') toast('Đã mở chia sẻ', 'send');
+      const res = await shareTodayCard({ dateLabel: `${dow(D.today)} ${dm(D.today)}`, level: r.level, verdict: R.VERDICT[r.level], facts: factTexts, reasons: r.reasons, fun: isFunTone(), desktop: D.desktop });
+      if (res.status === 'saved') toast('Đã lưu ảnh vào thư mục Tải về', 'download');
+      else if (res.status === 'downloaded') toast('Đã tải ảnh thẻ hôm nay', 'download');
+      else if (res.status === 'shared') toast('Đã mở chia sẻ', 'send');
     } catch (e) { toast(e.message, 'alert'); }
   } }, ico('download'), shareLabel);
   const quip = funLine(r.level);
@@ -760,7 +761,7 @@ function settingsPage() {
     card({ title: 'Dữ liệu trên máy', icon: 'folder', sub: 'Số liệu, giáo án và file FIT đã tải nằm trong thư mục dữ liệu của app. Bản sao lưu không chứa key Garmin.',
       body: h('div', { class: 'stack' }, h('div', { class: 'row' },
         h('button', { class: 'btn', onclick: async () => { try { const r = await api('export', { method: 'POST' }); dNote.textContent = `Đã lưu bản sao: ${r.path}`; toast('Đã xuất bản sao lưu', 'download'); } catch (e) { dNote.textContent = e.message; } } }, ico('download'), 'Xuất bản sao lưu (.db)'),
-        h('a', { class: 'btn', href: '/api/export.csv', download: 'chanchay.csv' }, ico('download'), 'Xuất CSV'),
+        h('button', { class: 'btn', onclick: async () => { try { const r = await api('export-csv', { method: 'POST' }); dNote.textContent = `Đã lưu CSV: ${r.path}`; toast('Đã xuất file CSV', 'download'); } catch (e) { dNote.textContent = e.message; } } }, ico('download'), 'Xuất CSV'),
         h('button', { class: 'btn', onclick: () => api('open-folder', { method: 'POST' }).catch((e) => { dNote.textContent = e.message; }) }, ico('folder'), 'Mở thư mục dữ liệu')), dNote) }),
   ];
 }
