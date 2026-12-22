@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as A from '../public/js/analytics.js';
 import { decoupling, hrHistogram, kmSplits, parseFit, parseLaps, resample, runWalk, unzipFit } from '../public/js/fit.js';
+import { mayNudge, readiness } from '../public/js/ready.js';
 import { encodeFit, zip } from '../scripts/mock-garmin.ts';
 
 const run = (day: string, o = {}): any => ({ id: 1, day, type: 'running', distance: 10000, duration: 3600, hr: 140, speed: 2.78, ...o });
@@ -278,6 +279,16 @@ test('giày chạy: cộng km tự động theo ngày, ưu tiên chọn tay và 
   assert.ok(notes.some((x) => x.level === 'warning' && x.title.includes('Pegasus')));
 });
 
+test('cho giày nghỉ: giữ nguyên số km đã chạy, buổi sau đó sang đôi khác', () => {
+  const old = { id: 's0', name: 'Đôi xưa', from: '2025-01-01', limit: null, retired: false };
+  const s1 = { id: 's1', name: 'Pegasus', from: '2026-01-01', limit: null, retired: true, to: '2026-03-01' };
+  const acts = [run('2026-02-01', { id: 1 }), run('2026-03-01', { id: 2 }), run('2026-03-02', { id: 3 })];
+  assert.deepEqual(A.shoeStats(acts, [old, s1]).map((x: any) => x.km), [10, 20]);
+  assert.deepEqual(A.shoeStats(acts, [s1]).map((x: any) => x.km), [20], 'không còn đôi nào thì buổi sau để trống');
+  // Dữ liệu cũ chưa có ngày cho nghỉ: vẫn không được mất km.
+  assert.equal(A.shoeStats(acts.slice(0, 2), [{ ...s1, to: undefined }])[0].km, 20);
+});
+
 test('huy hiệu Chán Chạy (thành tích ngược)', () => {
   const acts = [
     run('2026-01-05', { id: 1, duration: 1500, z1: 600, z2: 800, z3: 100 }),
@@ -291,6 +302,14 @@ test('huy hiệu Chán Chạy (thành tích ngược)', () => {
   const checkins = { 1: { rpe: 3 }, 2: { rpe: 5 }, 3: { rpe: 5 }, 4: { rpe: 3 }, 5: { pain: 2 } };
   const got = Object.fromEntries(A.badges({ acts, plan: { pauses: [{ from: '2026-02-15' }] }, checkins }).map((b) => [b.id, b.done]));
   assert.deepEqual(got, { comeback: true, zone2: true, paused: true, streak3: true, checkin5: true, shoe100: false });
+});
+
+test('không rủ ra chạy khi hôm nay nên nghỉ hoặc giáo án đang tạm dừng', () => {
+  const today = '2026-12-16';
+  const nights = (last: object) => Array.from({ length: 40 }, (_, i) => ({ day: A.addDays(today, i - 39), rhr: 50, sleep_s: 7 * 3600, ...(i === 39 ? last : {}) }));
+  assert.equal(mayNudge(readiness({ daily: nights({ rhr: 62 }), today }).level), false);
+  assert.equal(mayNudge(readiness({ daily: nights({}), today }).level), true);
+  assert.equal(mayNudge('go', true), false);
 });
 
 test('nhắc nhở kiểu Duolingo theo số ngày chưa chạy', () => {
