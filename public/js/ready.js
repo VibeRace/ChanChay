@@ -58,6 +58,9 @@ export function readiness({ daily, acts = [], checkins = {}, today }) {
   if (pain >= 2) add(2, 'Bạn báo đau rõ sau buổi chạy gần đây. Còn đau thì nghỉ, đau kéo dài thì đi khám.');
   else if (pain) add(1, 'Bạn báo hơi đau sau buổi chạy gần đây.');
   if (hard) add(1, 'Buổi chạy gần nhất bạn thấy rất mệt.');
-  if (slept && night.sleep_s < 6 * 3600) add(1, `Đêm qua chỉ ngủ ${Math.floor(night.sleep_s / 3600)} giờ ${Math.round((night.sleep_s % 3600) / 60)} phút.`);
+  if (slept && night.sleep_s < 6 * 3600) {
+    const min = Math.round((night.sleep_s % 3600) / 60);
+    add(1, `Đêm qua chỉ ngủ ${Math.floor(night.sleep_s / 3600)} giờ${min ? ` ${min} phút` : ''}.`);
+  }
   return { level: LEVELS[level], rhr, base, diff, sleep: slept ? night.sleep_s : null, known: rhr != null || slept, source: rhr == null ? null : asleep ? 'night' : 'day', trend, reasons };
 }

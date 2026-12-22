@@ -68,7 +68,11 @@ function applyDownloadLinks(info) {
 
   if (os === 'mobile') {
     if (primaryBtn) primaryBtn.hidden = true;
-    if (copyBtn) { copyBtn.hidden = false; copyBtn.classList.add('primary'); }
+    // Trên điện thoại chưa cài được app: đưa trang tạo giấy xin nghỉ lên làm nút chính.
+    if (copyBtn) copyBtn.hidden = false;
+    const nghi = document.getElementById('nghiBtn');
+    nghi?.classList.add('primary');
+    nghi?.parentElement?.prepend(nghi);
     if (dlHint) dlHint.textContent = `App Chán Chạy chạy trên máy tính Mac hoặc Windows (${ver}).`;
     if (chipTip) chipTip.hidden = true;
     return;

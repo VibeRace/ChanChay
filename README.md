@@ -38,6 +38,8 @@ App ra đời từ một buổi hướng dẫn người mới **vibe coding** c�
 
 ### 1. App Desktop cho Mac & Windows (dễ nhất)
 
+Chưa có Garmin hoặc đang dùng điện thoại? Thử [trang tạo giấy xin nghỉ chạy](https://viberace.github.io/ChanChay/nghi/): trả lời ba câu, nhận ảnh đóng dấu, không cần cài gì (mã ở `site/nghi/`, dùng lại quy tắc của app).
+
 Tải bộ cài mới nhất tại [GitHub Releases](https://github.com/VibeRace/ChanChay/releases/latest) (`.dmg` cho Mac Apple Silicon/Intel hoặc `…-setup.exe` cho Windows). Dán Garmin Personal API key là dùng ngay, không cần cài thêm gì. Xem chi tiết hướng dẫn cài đặt và tự build tại [desktop/README.md](desktop/README.md).
 
 ### 2. Xem thử trên máy với dữ liệu mẫu

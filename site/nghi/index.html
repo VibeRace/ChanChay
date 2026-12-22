@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giấy xin nghỉ chạy — Chán Chạy</title>
+<meta name="description" content="Trả lời ba câu, nhận ngay giấy xác nhận hôm nay được ở nhà, có đóng dấu. Không cần đồng hồ, không cần cài app, không gửi dữ liệu đi đâu.">
+<meta property="og:title" content="Giấy xác nhận hôm nay được ở nhà">
+<meta property="og:description" content="Trả lời ba câu, nhận giấy xin nghỉ chạy có đóng dấu để gửi cho đứa bạn hay rủ rê.">
+<meta property="og:url" content="https://viberace.github.io/ChanChay/nghi/">
+<meta property="og:image" content="https://viberace.github.io/ChanChay/nghi/mau.png">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1080">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="nghi.css">
+<script type="module" src="nghi.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="../"><img src="../icon.svg" alt="" width="28" height="28"><span>Chán Chạy</span></a>
+  </div>
+</header>
+
+<main class="wrap nghi">
+  <form id="don" novalidate>
+    <h1>Đơn xin nghỉ chạy hôm nay</h1>
+    <p class="muted">Trả lời ba câu, nhận giấy có đóng dấu để gửi cho đứa bạn hay rủ rê. Khai thật nhé: khỏe quá là đơn bị từ chối.</p>
+    <div class="don">
+      <fieldset>
+        <legend>Hôm nay bạn thấy thế nào?</legend>
+        <div class="chon">
+          <label><input type="radio" name="cam-giac" value="khoe"><span>Khỏe re</span></label>
+          <label><input type="radio" name="cam-giac" value="luoi" checked><span>Khỏe, nhưng lười</span></label>
+          <label><input type="radio" name="cam-giac" value="met"><span>Hơi mệt</span></label>
+          <label><input type="radio" name="cam-giac" value="kiet"><span>Mệt rã rời</span></label>
+          <label><input type="radio" name="cam-giac" value="om"><span>Đang ốm</span></label>
+        </div>
+      </fieldset>
+      <div>
+        <div class="ngu-dau"><label class="nhan" for="ngu">Đêm qua ngủ mấy tiếng?</label><output id="ngu-so" for="ngu">7 giờ</output></div>
+        <input id="ngu" type="range" min="1" max="11" step="0.5" value="7">
+      </div>
+      <fieldset>
+        <legend>Có đau chân, đau khớp không?</legend>
+        <div class="chon">
+          <label><input type="radio" name="dau" value="khong" checked><span>Không đau</span></label>
+          <label><input type="radio" name="dau" value="hoi"><span>Hơi đau</span></label>
+          <label><input type="radio" name="dau" value="ro"><span>Đau rõ</span></label>
+        </div>
+      </fieldset>
+      <details id="dong-ho">
+        <summary>Thêm nhịp tim nghỉ (nếu có đồng hồ)</summary>
+        <div class="hai">
+          <label>Hôm nay<input id="nhip" type="number" inputmode="numeric" min="30" max="120" placeholder="vd: 62"></label>
+          <label>Bình thường<input id="thuong" type="number" inputmode="numeric" min="30" max="120" placeholder="vd: 54"></label>
+        </div>
+        <p class="muted small">Nhịp tim nghỉ cao hơn bình thường từ 5 nhịp là dấu hiệu nên nhẹ lại.</p>
+      </details>
+      <div>
+        <label class="nhan" for="ten">Tên trên giấy <span class="muted">(không bắt buộc)</span></label>
+        <input id="ten" type="text" maxlength="30" autocomplete="off" placeholder="vd: Minh Pace 9">
+      </div>
+      <p id="loi" class="loi" role="alert"></p>
+      <button id="nop" class="btn primary big" type="submit">Nộp đơn</button>
+    </div>
+  </form>
+
+  <section id="ket-qua" hidden>
+    <h1 id="tieu-de" tabindex="-1"></h1>
+    <img id="anh" alt="">
+    <div class="nut">
+      <button id="gui" class="btn primary big" type="button">Gửi cho bạn chạy</button>
+      <button id="luu" class="btn big" type="button">Lưu ảnh</button>
+      <div class="nut-phu">
+        <button id="link" class="btn" type="button">Sao chép link</button>
+        <button id="lai" class="btn" type="button">Làm đơn khác</button>
+      </div>
+      <p id="trang-thai" class="muted small" role="status"></p>
+    </div>
+    <article class="card moi">
+      <h3>Có đồng hồ Garmin?</h3>
+      <p>App Chán Chạy tự đọc giấc ngủ và nhịp tim, xét đơn giúp bạn mỗi sáng, kèm giáo án chạy lại không bắt chạy bù. Miễn phí cho Mac và Windows.</p>
+      <p><a href="../">Xem app Chán Chạy</a></p>
+    </article>
+  </section>
+
+  <div class="luu-y muted small">
+    <p>Mọi thứ được tính ngay trên máy bạn. Trang này không gửi hay lưu câu trả lời ở đâu cả.</p>
+    <p>Giấy này để cho vui, không phải giấy tờ y tế. Đau ngực, khó thở hoặc choáng thì đừng xin giấy, hãy đi khám ngay.</p>
+  </div>
+</main>
+</body>
+</html>
