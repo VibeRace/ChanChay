@@ -3,6 +3,7 @@ pub mod api;
 pub mod db;
 pub mod fit;
 pub mod garmin;
+pub mod import;
 pub mod mappers;
 pub mod settings;
 pub mod sync;

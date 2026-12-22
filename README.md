@@ -29,6 +29,7 @@ App ra đời từ một buổi hướng dẫn người mới **vibe coding** c�
 - **Huy hiệu Chán Chạy ("thành tích ngược"):** Khen những thứ giúp bạn chạy lâu dài (*Xỏ giày ra cửa thành công*, *Kiên nhẫn đi bộ*, *Biết dừng đúng lúc*, *Nghe cơ thể hơn nhìn pace*…) thay vì so kè pace.
 - **Giáo án chạy lại 8 mức:** Chạy xen đi bộ, tự điều chỉnh mỗi tuần theo số buổi, trần nhịp tim, mức mệt (RPE) và đau; hỗ trợ tạm dừng không phạt.
 - **Phân tích sâu từng buổi từ file FIT:** Pace, nhịp tim, nhịp bước, **tách chạy/đi bộ**, **độ cao**, **từng hiệp (Lap)**, từng km, trôi nhịp tim, ghi chú ngắn và gán giày chạy.
+- **Nhập file FIT từ đồng hồ khác:** Chọn nhiều file `.fit`, `.fit.gz` hoặc `.zip` cùng lúc; buổi trùng tự bỏ qua, và không cần key Garmin (bản Desktop). File FIT của buổi tập không có giấc ngủ và nhịp tim nghỉ, nên phần đánh giá buổi sáng cần Garmin.
 - **Thời tiết lúc chạy (quy đổi trời mát):** Tự lấy nhiệt độ và điểm sương từ Open-Meteo theo nơi ở (làm tròn ~1 km) để quy đổi pace và hiệu quả chạy về trời mát (hỗ trợ cả Web và Desktop).
 - **Theo dõi giày chạy & cân nặng:** Tự cộng số km cho từng đôi giày và cảnh báo khi tới mức thay đế; theo dõi xu hướng cân nặng bất thường.
 - **Bot Telegram cá nhân (bản VPS):** Nhắc buổi chạy, bản tin sáng (kèm gợi ý chạy chậm khi trời nóng & nút tạm dừng nhanh), hỏi cảm nhận bằng nút bấm, **tổng kết tuần tối Chủ nhật** (`/tuan`), `/bantin`, `/tamdung`, `/tieptuc`.
@@ -161,6 +162,7 @@ Các ngưỡng cảnh báo (1,3; 2; −30%…) là quy ước phổ biến, khô
 
 - Mọi API dữ liệu cần đăng nhập; sai 8 lần trong 15 phút thì IP bị khóa tạm. Đổi `APP_PASSWORD` sẽ đăng xuất mọi nơi.
 - Tọa độ GPS không được lưu vào cơ sở dữ liệu. Khi đồng bộ, server đọc file FIT của mỗi buổi một lần và chỉ giữ số giây ở từng mức nhịp tim. Khi bạn mở một buổi, file đi qua server tới trình duyệt và được trình duyệt lưu đệm 7 ngày.
+- File FIT bạn tự nhập được giữ nguyên bản trong thư mục dữ liệu (`fit/`), kể cả tọa độ GPS nếu file có; xóa buổi thì file cũng bị xóa.
 - Theo Garmin, Personal API chỉ dành cho dữ liệu của chính bạn, không dùng cho dịch vụ nhiều người. Chán Chạy là dự án cá nhân độc lập, không liên kết hay được bảo chứng bởi Garmin.
 
 ## Phát triển & Giấy phép

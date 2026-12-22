@@ -94,8 +94,11 @@ export function pickLoad(acts, floors = null, hrMax = null, own = false) {
   const withHr = acts.filter((a) => a.hr), share = (f) => (withHr.length ? withHr.filter(f).length / withHr.length : 0);
   const max = hrMax || Math.max(0, ...withHr.map((a) => a.hr_max ?? 0)) || 190;
   const source = share((a) => num(a.load)) >= 0.9 ? 'garmin' : !own && share((a) => !noZones(a)) >= 0.9 ? 'edwards' : 'hrmax';
-  const of = { garmin: (a) => a.load ?? 0, edwards: (a) => edwardsOrEstimate(a, floors), hrmax: (a) => hrMaxLoad(a, max) }[source];
-  return { source, of, max, estimated: source === 'edwards' && floors ? acts.filter(noZones).length : 0, missing: acts.filter((a) => !a.hr && !num(a.load)).length };
+  // Buổi nhập từ file không có tải của Garmin: quy đổi từ % nhịp tối đa theo tỷ lệ thường gặp ở các buổi có cả hai.
+  const k = source === 'garmin' ? median(withHr.filter((a) => a.load > 0 && hrMaxLoad(a, max) > 0).map((a) => a.load / hrMaxLoad(a, max))) ?? 1 : 1;
+  const imported = (a) => a.src === 'fit' && !num(a.load);
+  const of = { garmin: (a) => a.load ?? (imported(a) ? k * hrMaxLoad(a, max) : 0), edwards: (a) => edwardsOrEstimate(a, floors), hrmax: (a) => hrMaxLoad(a, max) }[source];
+  return { source, of, max, estimated: source === 'edwards' && floors ? acts.filter(noZones).length : source === 'garmin' ? withHr.filter(imported).length : 0, missing: acts.filter((a) => !a.hr && !num(a.load)).length };
 }
 
 /**

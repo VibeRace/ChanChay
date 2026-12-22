@@ -4,10 +4,11 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{Map, Number, Value};
 use std::path::Path;
 
-const MIGRATIONS: [&str; 3] = [
+const MIGRATIONS: [&str; 4] = [
     include_str!("../../../migrations/0001_init.sql"),
     include_str!("../../../migrations/0002_hr_hist.sql"),
     include_str!("../../../migrations/0003_weather.sql"),
+    include_str!("../../../migrations/0004_import.sql"),
 ];
 
 pub type Row = Map<String, Value>;

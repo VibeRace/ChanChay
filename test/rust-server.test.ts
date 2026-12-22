@@ -13,8 +13,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
+import { gzipSync } from 'node:zlib';
 import { parseFit, unzipFit } from '../public/js/fit.js';
-import { MOCK_KEY, startMock } from '../scripts/mock-garmin.ts';
+import { MOCK_KEY, startMock, zip } from '../scripts/mock-garmin.ts';
+import { buildFit } from './fit-builder.ts';
 
 const BIN = join(import.meta.dirname, '../target/debug/runlab-server');
 const SECRET = 's'.repeat(32), RELAY = 'r'.repeat(32), PASS = 'correct-horse';
@@ -261,6 +263,84 @@ test('tải file FIT của một buổi, lần sau lấy từ đĩa', async () =
   net.fault = { match: /download-service/, status: 500 };
   assert.equal((await s.req(`/api/activities/${id}/file`, { headers: h })).status, 200, 'đã lưu trên đĩa');
   assert.equal((await s.req('/api/activities/abc/file', { headers: h })).status, 404);
+});
+
+const importer = async (s: Awaited<ReturnType<typeof start>>) => {
+  const h = await s.login();
+  return async (file: Buffer) => { const r = await s.req('/api/import', { method: 'POST', headers: h, json: { data: file.toString('base64') } }); return { status: r.status, ...(await r.json()) as any }; };
+};
+
+test('nhập file FIT: đọc đúng số liệu, nhập lại không nhân đôi, nhận .fit.gz và .zip, từ chối file khác', async () => {
+  const s = await start(), add = await importer(s), h = await s.login();
+  // 05:30 ngày 10/12 giờ Việt Nam là 22:30 ngày 9/12 giờ UTC: ngày phải tính theo giờ địa phương.
+  const at0 = +at('2026-12-10', '05:30') / 1000, fit = buildFit([{ start: at0, seconds: 1800, speed: 2.5, hr: 140 }]);
+  assert.equal((await s.req('/api/import', { method: 'POST', json: { data: '' } })).status, 401);
+  const r = await add(fit);
+  assert.equal(r.status, 200, r.error); assert.equal(r.added, 1);
+  const a = s.db.prepare('SELECT * FROM activities').get() as any;
+  assert.deepEqual([a.day, a.start_local, a.type, a.src], ['2026-12-10', '2026-12-10 05:30:00', 'running', 'fit']);
+  assert.deepEqual([a.distance, a.duration, a.speed, a.hr, a.hr_max, a.kcal], [4500, 1800, 2.5, 140, 150, 300]);
+  assert.deepEqual([a.cadence, a.stride, a.gct, a.vosc], [170, 105, 250, 8.8]);
+  assert.deepEqual([a.b400, a.b1000, a.b5000], [160, 400, null]);
+  assert.equal(a.hr_hist, '140,1800');
+
+  // Mở lại xem từng giây được, không hỏi Garmin.
+  const f = await s.req(`/api/activities/${a.id}/file`, { headers: h });
+  assert.equal(parseFit(await unzipFit(await f.arrayBuffer())).length, 361);
+  assert.deepEqual([(await add(fit)).added, (await add(gzipSync(fit))).existing, (await add(zip('buoi.fit', fit))).existing], [0, 1, 1]);
+  const data = await (await s.req('/api/data', { headers: h })).json() as any;
+  assert.ok(data.activities.cols.includes('src'));
+
+  // Giờ địa phương ghi trong file (Nhật, +9) được ưu tiên hơn múi giờ của máy chủ.
+  await add(gzipSync(buildFit([{ start: at0 + 86400, seconds: 600, speed: 3, hr: null }], { offset: 9 * 3600 })));
+  const jp = s.db.prepare("SELECT * FROM activities WHERE day = '2026-12-11'").get() as any;
+  assert.deepEqual([jp.start_local, jp.hr, jp.hr_hist], ['2026-12-11 07:30:00', null, '']);
+
+  for (const [bad, why] of [
+    [Buffer.from('<gpx></gpx>'), /file FIT/], [zip('a.gpx', Buffer.from('x')), /\.fit/], [fit.subarray(0, 20), /tổng kết|hỏng/],
+    [buildFit([{ start: at0, seconds: 60, speed: 2 }], { type: 5 }), /không phải file ghi buổi tập/], [buildFit([{ start: at0, seconds: 60, speed: 2 }], { session: false }), /tổng kết/],
+    [buildFit([{ start: 631065600 + 1000, seconds: 60, speed: 2 }]), /Ngày giờ/], [Buffer.alloc((6 << 20) + 1), /quá lớn/],
+  ] as const) { const x = await add(bad); assert.ok(x.status === 400 || x.status === 413, String(why)); assert.match(x.error, why); }
+  assert.equal((s.db.prepare('SELECT count(*) n FROM activities').get() as any).n, 2);
+  // Chưa đăng nhập thì không được gửi yêu cầu lớn.
+  assert.equal((await s.req('/api/import', { method: 'POST', json: { data: 'A'.repeat(2 << 20) } })).status, 413);
+});
+
+test('nhập file nhiều môn: tách từng buổi, bỏ quãng chuyển tiếp', async () => {
+  const s = await start(), add = await importer(s), t = +at('2026-12-12', '06:00') / 1000;
+  const r = await add(buildFit([{ sport: 2, start: t, seconds: 1200, speed: 8, hr: 130, cad: 80 }, { sport: 3, start: t + 1200, seconds: 60, speed: 1, hr: 120 }, { start: t + 1260, seconds: 900, speed: 3, hr: 155 }]));
+  assert.equal(r.added, 2, r.error);
+  const rows = s.db.prepare('SELECT * FROM activities ORDER BY start_local').all() as any[];
+  assert.deepEqual(rows.map((x) => [x.type, x.cadence, x.hr_hist.split(',')[0]]), [['cycling', null, '130'], ['running', 170, '155']]);
+  assert.equal((await s.req(`/api/activities/${rows[0].id}/file`, { headers: await s.login() })).status, 404);
+});
+
+test('buổi nhập từ file sống chung với Garmin: đồng bộ không xóa, trùng thì gộp, xóa tay được', async () => {
+  const s = await start({ GARMIN_API_KEY: MOCK_KEY }), add = await importer(s), h = await s.login();
+  const drain = async (force = false) => { for (let i = 0; i < 99; i++) { const r = await s.sync(force && i === 0); assert.equal(r.error, null); if (!r.pending) return; } assert.fail('không xong'); };
+  await drain();
+  const count = () => (s.db.prepare('SELECT count(*) n FROM activities').get() as any).n, n = count();
+  const g = s.db.prepare('SELECT * FROM activities ORDER BY start_local DESC LIMIT 1').get() as any;
+  const start0 = +at(g.day, g.start_local.slice(11, 16)) / 1000, twin = buildFit([{ start: start0 + 40, seconds: Math.round(g.duration), speed: 2.5, hr: 140 }]);
+  assert.deepEqual([(await add(twin)).existing, count()], [1, n], 'đã đồng bộ rồi thì không nhập lại');
+
+  // Nhập trước, Garmin về sau: giữ bản Garmin, chuyển ghi chú sang.
+  s.db.prepare('DELETE FROM activities WHERE id = ?').run(g.id);
+  const [id] = (await add(twin)).ids, evening = +at(g.day, '21:00') / 1000;
+  await s.req('/api/checkin', { method: 'PUT', headers: h, json: { id: String(id), rpe: 5, note: 'mưa' } });
+  const other = await add(buildFit([{ sport: 11, start: evening - 86400, seconds: 900, speed: 1.4, hr: 100 }]));
+  await drain(true);
+  assert.equal(count(), n + 1, 'buổi chỉ có trong file vẫn còn');
+  assert.ok(!s.db.prepare('SELECT 1 FROM activities WHERE id = ?').get(id));
+  assert.ok(!existsSync(join(s.dir, 'fit', `${id}.zip`)));
+  const c = JSON.parse(s.meta('checkins'));
+  assert.deepEqual([c[g.id].rpe, c[g.id].note, c[id]], [5, 'mưa', undefined]);
+
+  const del = (x: number) => s.req(`/api/activities/${x}`, { method: 'DELETE', headers: h });
+  assert.equal((await del(g.id)).status, 400, 'buổi của Garmin không xóa ở đây');
+  assert.equal((await s.req(`/api/activities/${other.ids[0]}`, { method: 'DELETE' })).status, 401);
+  assert.equal((await del(other.ids[0])).status, 200);
+  assert.equal(count(), n);
 });
 
 test('nhịp tim từng buổi: đọc một lần, 404 thì thôi, lỗi tạm thời thì thử lại', async () => {

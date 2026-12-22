@@ -97,18 +97,23 @@ async fn run_job(st: &St, job: &Row) -> Result<(), GarminError> {
         _ => return Err(GarminError { status: 400, message: format!("Loại dữ liệu lạ: {dataset}"), retry_after: 0 }),
     };
     let c = st.conn();
-    let write = || -> rusqlite::Result<()> {
+    let write = || -> rusqlite::Result<Vec<i64>> {
         let tx = c.unchecked_transaction()?;
         if let Some(ids) = prune {
-            tx.execute("DELETE FROM activities WHERE day BETWEEN ?1 AND ?2 AND id NOT IN (SELECT value FROM json_each(?3))",
+            tx.execute("DELETE FROM activities WHERE src IS NULL AND day BETWEEN ?1 AND ?2 AND id NOT IN (SELECT value FROM json_each(?3))",
                 params![start, end, Value::Array(ids).to_string()])?;
         }
         if !rows.is_empty() { db::upsert(&tx, table, key, cols, &rows)?; }
+        // Buổi từng nhập bằng file nay có trên Garmin: giữ bản của Garmin.
+        let merged = if table == "activities" { crate::import::merge(&tx, &start, &end)? } else { Vec::new() };
         tx.execute(r#"UPDATE sync_jobs SET status = ?1, page = ?2, error = NULL, updated_at = ?3 WHERE dataset = ?4 AND start = ?5 AND "end" = ?6"#,
             params![if next < 0 { "done" } else { "pending" }, next.max(0), now_ms(), dataset, start, end])?;
-        tx.commit()
+        tx.commit()?;
+        Ok(merged)
     };
-    write().map_err(|e| GarminError { status: 500, message: format!("Lỗi ghi dữ liệu: {e}"), retry_after: 0 })
+    let merged = write().map_err(|e| GarminError { status: 500, message: format!("Lỗi ghi dữ liệu: {e}"), retry_after: 0 })?;
+    for id in merged { crate::import::remove_file(st, id); }
+    Ok(())
 }
 
 /// Tải file gốc của buổi, lưu lại để xem chi tiết khi không có mạng, và tính thời gian ở từng mức nhịp tim.
@@ -199,7 +204,7 @@ pub fn status(c: &Connection) -> Value {
     let jobs = db::rows(c, &format!(r#"SELECT dataset, sum(status='done') done, sum(status='pending') pending, sum(status='failed') failed,
         max(CASE WHEN status <> 'done' THEN error END) error FROM sync_jobs GROUP BY dataset
         UNION ALL SELECT 'hr_files', sum(hr_hist IS NOT NULL), sum(hr_hist IS NULL AND hr_tries < {MAX_ATTEMPTS}),
-          sum(hr_hist IS NULL AND hr_tries >= {MAX_ATTEMPTS}), NULL FROM activities WHERE hr > 0 HAVING count(*) > 0"#), &[]).unwrap_or_default();
+          sum(hr_hist IS NULL AND hr_tries >= {MAX_ATTEMPTS}), NULL FROM activities WHERE hr > 0 AND src IS NULL HAVING count(*) > 0"#), &[]).unwrap_or_default();
     let token = db::meta_json(c, "token", json!({}));
     json!({
         "jobs": jobs,
@@ -215,7 +220,8 @@ pub fn health(st: &St, c: &Connection) -> Value {
     let why = db::get_meta(c, "last_error").filter(|e| !e.is_empty()).map(|e| format!(" Lỗi gần nhất: {e}")).unwrap_or_default();
     let stale = if st.opt.server { STALE_SERVER_MS } else { STALE_DESKTOP_MS };
     let problem = if !st.opt.server && st.api_key(c).is_empty() {
-        Some("Chưa nhập Personal API key của Garmin.".to_string())
+        // Người chỉ dùng file FIT thì không cần key.
+        (!crate::import::any(c)).then(|| "Chưa nhập Personal API key của Garmin.".to_string())
     } else if last == 0 {
         Some(format!("Chưa đồng bộ được lần nào.{why}"))
     } else if now_ms() - last > stale && (st.opt.server || !why.is_empty()) {
@@ -235,9 +241,9 @@ pub async fn auto_loop(st: St) {
             let c = st.conn();
             (settings::read(&c)["autoSync"].as_i64().unwrap_or(60), !st.api_key(&c).is_empty())
         };
-        if every > 0 && has_key && now_ms() - last_run >= every * 60_000 {
+        if every > 0 && now_ms() - last_run >= every * 60_000 {
             last_run = now_ms();
-            for _ in 0..200 {
+            for _ in 0..if has_key { 200 } else { 0 } {
                 let r = sync_step(&st, false).await;
                 if r["busy"] == true || !r["error"].is_null() || r["pending"].as_i64() == Some(0) || r["done"].as_i64() == Some(0) { break; }
             }

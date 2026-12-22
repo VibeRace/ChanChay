@@ -1,12 +1,14 @@
 //! Các yêu cầu /api/* dùng chung cho app desktop và máy chủ. Mỗi bên tự lo phần riêng
 //! (desktop: cài đặt, sao lưu; máy chủ: đăng nhập, relay, Telegram) rồi chuyển phần còn lại vào `route`.
 use crate::garmin::{self, GarminError};
-use crate::{db, sync, St};
+use crate::{db, import, sync, St};
 use base64::Engine;
 use chrono::{Datelike, NaiveDate, Weekday};
 use http::{header, Response};
 use rusqlite::Connection;
 use serde_json::{json, Value};
+
+pub use crate::import::MAX_BODY as MAX_IMPORT_BODY;
 
 const RPE: [i64; 4] = [3, 5, 7, 9];
 const PAIN: [i64; 3] = [0, 1, 2];
@@ -93,6 +95,8 @@ pub async fn route(st: &St, method: &str, path: &str, force: bool, b: &Value) ->
         }
         ("PUT", "/api/checkin") => checkin(st, b),
         ("PUT", "/api/shoes") => save_shoes(st, b),
+        ("POST", "/api/import") => import::add(st, b),
+        ("DELETE", p) if p.strip_prefix("/api/activities/").is_some_and(is_id) => import::remove(st, p["/api/activities/".len()..].parse().unwrap_or(0)),
         ("GET", "/api/export.csv") => export_csv(st),
         ("GET", "/api/sync") => Ok(Body::Json(sync::status(&st.conn()))),
         ("POST", "/api/sync") => Ok(Body::Json(sync::sync_step(st, force).await)),
@@ -137,6 +141,8 @@ async fn activity_file(st: &St, id: &str) -> ApiResult {
     let saved = st.dir.join("fit").join(format!("{id}.zip"));
     let cache = "private, max-age=604800";
     if let Ok(bytes) = std::fs::read(&saved) { return Ok(Body::Bytes(bytes, "application/zip", cache)); }
+    // Buổi tự nhập không có trên Garmin nên không hỏi Garmin.
+    if import::is_imported(&st.conn(), id.parse().unwrap_or(0)) { return Err(ApiError(404, "Không có dữ liệu từng giây cho buổi này".into())); }
     let bytes = garmin::activity_file(st, id.parse().unwrap_or(0)).await?;
     let _ = write_atomic(&saved, &bytes);
     Ok(Body::Bytes(bytes, "application/zip", cache))
