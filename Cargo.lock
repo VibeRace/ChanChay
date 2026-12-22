@@ -2780,6 +2780,7 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "chrono-tz",
+ "flate2",
  "http",
  "iana-time-zone",
  "include_dir",

@@ -245,7 +245,7 @@ function setFunTone(on) {
   const y = scrollY; render(); scrollTo(0, y);
   toast(on ? 'Đã bật giọng văn vui' : 'Đã chuyển giọng văn nghiêm túc');
 }
-function funLine(level) {
+function funLine(level, known = true) {
   if (!isFunTone()) return null;
   const last = D.acts.findLast(A.isRun), gap = last ? A.diffDays(last.day, D.today) : 0;
   const shoe = D.shoes.find((s) => !s.retired)?.name;
@@ -253,6 +253,7 @@ function funLine(level) {
   if (planPaused()) return 'Giáo án đang tạm dừng: cứ nghỉ cho khỏe hẳn, đôi giày đợi được.';
   if (level === 'easy') return 'Chạy chậm cho cô bán xôi đi bộ qua mặt cũng được — miễn nhịp tim đẹp.';
   if (gap >= 14) return `${shoe ? `Đôi ${shoe}` : 'Đôi giày chạy'} ở góc cửa đang nhìn bạn chằm chằm kìa — xỏ vào đi dạo 15 phút thôi!`;
+  if (!known) return 'Không có số đo thì nghe cơ thể: thấy ổn thì đi, thấy mệt thì nghỉ.';
   return 'Cơ thể đang ổn áp. Bỏ qua pace, ra hít thở chút gió trời nhé.';
 }
 
@@ -262,6 +263,8 @@ function funLine(level) {
  */
 function todayCard() {
   const r = todayReady();
+  // Không có số đo và cũng không có dấu hiệu gì từ cảm nhận: nói thẳng là chưa biết, không báo xanh.
+  const blind = !r.known && r.level === 'go';
   const factTexts = [
     r.rhr != null ? `Nhịp tim nghỉ${r.source === 'day' ? ' ban ngày' : ''} ${n(r.rhr)}${r.base ? ` · thường ${n(r.base)}` : ''}` : null,
     r.trend ? `7 ngày qua ${signed(r.trend.diff, 1)} nhịp so với 2 tháng trước` : null,
@@ -281,16 +284,16 @@ function todayCard() {
       else if (res.status === 'shared') toast('Đã mở chia sẻ', 'send');
     } catch (e) { toast(e.message, 'alert'); }
   } }, ico('download'), shareLabel);
-  const quip = funLine(r.level);
+  const quip = funLine(r.level, !blind);
   const plan = planTeaser(r.level);
   return h('section', { class: 'card today' },
-    h('div', { class: `ready ${r.level}` },
-      h('div', { class: 'badge', 'aria-hidden': 'true' }, ico({ go: 'check', easy: 'gauge', rest: 'moon' }[r.level])),
-      h('div', { class: 'ready-body' }, h('p', { class: 'eyebrow' }, `Hôm nay · ${dow(D.today)} ${dm(D.today)}`), h('p', { class: 'verdict' }, R.VERDICT[r.level]),
+    h('div', { class: `ready ${blind ? 'blind' : r.level}` },
+      h('div', { class: 'badge', 'aria-hidden': 'true' }, ico(blind ? 'gauge' : { go: 'check', easy: 'gauge', rest: 'moon' }[r.level])),
+      h('div', { class: 'ready-body' }, h('p', { class: 'eyebrow' }, `Hôm nay · ${dow(D.today)} ${dm(D.today)}`), h('p', { class: 'verdict' }, blind ? 'Chưa đủ số liệu để đánh giá.' : R.VERDICT[r.level]),
         quip ? h('p', { class: 'muted small' }, quip) : null, h('p', { class: 'facts' }, facts)),
-      shareBtn),
+      blind ? null : shareBtn),
     r.reasons.length ? h('ul', { class: 'plain small reasons' }, r.reasons.map((x) => h('li', {}, x))) : null,
-    !r.known ? h('p', { class: 'muted small' }, 'Chưa có số liệu hôm nay: đồng hồ chưa đồng bộ. Đeo đồng hồ khi ngủ để đánh giá chính xác hơn.')
+    !r.known ? h('p', { class: 'muted small' }, !D.daily.length ? 'App đánh giá bằng giấc ngủ và nhịp tim nghỉ, mà file FIT của buổi tập không có hai số này.' : 'Chưa có số liệu hôm nay: đồng hồ chưa đồng bộ. Đeo đồng hồ khi ngủ để đánh giá chính xác hơn.')
       : r.source !== 'night' ? h('p', { class: 'muted small' }, 'Đêm qua không có số liệu giấc ngủ nên dùng nhịp tim nghỉ đo ban ngày. Đeo đồng hồ khi ngủ để đánh giá chính xác hơn.') : null,
     plan ? h('div', { class: 'plan-part' }, plan) : null);
 }
@@ -396,7 +399,7 @@ function loadPage() {
       table: { head: ['Tuần', ...ZONE.map((z) => z.name)], rows: w.map((x) => [dmy(x.week), ...x.z.map((v) => hm(v * 3600))]).reverse() } }),
     zonesCard('half'),
     weeklyKm(''),
-    D.metric.estimated ? h('p', { class: 'muted small' }, `${n(D.metric.estimated)} buổi có nhịp tim nhưng chưa có thời gian từng vùng; tải được ước tính từ nhịp tim trung bình.`) : null,
+    D.metric.estimated ? h('p', { class: 'muted small' }, `${n(D.metric.estimated)} buổi ${D.metric.source === 'garmin' ? 'nhập từ file nên không có tải của Garmin' : 'có nhịp tim nhưng chưa có thời gian từng vùng'}; tải được ước tính từ nhịp tim trung bình.`) : null,
     D.metric.missing ? h('p', { class: 'muted small' }, `${n(D.metric.missing)} hoạt động không có nhịp tim hoặc tải nên được tính là 0.`) : null,
   ];
 }
@@ -491,12 +494,12 @@ function activityTable(acts) {
   return h('div', { class: 'scroll full' }, h('table', { class: 'acts' },
     h('thead', {}, h('tr', {}, ['Ngày', 'Tên', 'km', 'Thời gian', 'Pace', 'Nhịp tim', 'Leo dốc', 'Tải'].map((c, i) => h('th', { scope: 'col', class: i === 1 ? 'tl' : [3, 6, 7].includes(i) ? 'wide' : '' }, c)))),
     h('tbody', {}, acts.map((a) => h('tr', { class: 'go', onclick: (e) => { if (e.target.closest('a') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; location.hash = `#/buoi/${a.id}`; } },
-      h('td', {}, `${dm(a.day)}/${a.day.slice(2, 4)}`), h('td', { class: 'tl name' }, h('a', { href: `#/buoi/${a.id}`, title: a.name }, ico(typeIcon(a.type)), h('span', { class: 'ell' }, a.name || a.type || 'Hoạt động'))), h('td', {}, a.distance ? n(a.distance / 1000, 2) : '–'), h('td', { class: 'wide' }, clock(a.duration)),
+      h('td', {}, `${dm(a.day)}/${a.day.slice(2, 4)}`), h('td', { class: 'tl name' }, h('a', { href: `#/buoi/${a.id}`, title: a.name || typeName(a.type) }, ico(typeIcon(a.type)), h('span', { class: 'ell' }, a.name || typeName(a.type)))), h('td', {}, a.distance ? n(a.distance / 1000, 2) : '–'), h('td', { class: 'wide' }, clock(a.duration)),
       h('td', {}, A.isRun(a) ? clock(paceOf(a.speed)) : '–'), h('td', {}, n(a.hr)), h('td', { class: 'wide' }, a.elev_gain != null ? `${n(a.elev_gain)} m` : '–'), h('td', { class: 'wide' }, n(D.metric.of(a) || null)))))));
 }
 
-const TYPES = { running: 'Chạy bộ', treadmill_running: 'Chạy máy', trail_running: 'Chạy địa hình', track_running: 'Chạy sân', walking: 'Đi bộ', hiking: 'Leo núi', cycling: 'Đạp xe', breathwork: 'Tập thở', indoor_cardio: 'Cardio trong nhà', stop_watch: 'Bấm giờ', yoga: 'Yoga', strength_training: 'Tập sức mạnh', lap_swimming: 'Bơi' };
-const typeName = (t) => TYPES[t] ?? t.replaceAll('_', ' ');
+const TYPES = { running: 'Chạy bộ', treadmill_running: 'Chạy máy', trail_running: 'Chạy địa hình', track_running: 'Chạy sân', walking: 'Đi bộ', hiking: 'Leo núi', cycling: 'Đạp xe', breathwork: 'Tập thở', indoor_cardio: 'Cardio trong nhà', stop_watch: 'Bấm giờ', yoga: 'Yoga', strength_training: 'Tập sức mạnh', lap_swimming: 'Bơi', swimming: 'Bơi', open_water_swimming: 'Bơi ngoài trời', street_running: 'Chạy đường phố', indoor_running: 'Chạy trong nhà', virtual_run: 'Chạy ảo', ultra_run: 'Chạy siêu dài', indoor_cycling: 'Đạp xe trong nhà', rowing: 'Chèo thuyền', other: 'Hoạt động khác' };
+const typeName = (t) => (t ? TYPES[t] ?? t.replaceAll('_', ' ') : 'Hoạt động');
 
 function listPage() {
   const types = [...new Set(D.acts.map((a) => a.type).filter(Boolean))].sort();
@@ -504,7 +507,7 @@ function listPage() {
   const sel = h('select', { 'aria-label': 'Loại hoạt động' }, h('option', { value: '' }, 'Mọi loại'), types.map((t) => h('option', { value: t, selected: t === list.type }, typeName(t))));
   const draw = () => {
     const kw = q.value.toLowerCase();
-    const f = inRange(D.acts).filter((a) => (!sel.value || a.type === sel.value) && ((a.name ?? '').toLowerCase().includes(kw) || (D.checkins[a.id]?.note ?? '').toLowerCase().includes(kw))).reverse();
+    const f = inRange(D.acts).filter((a) => (!sel.value || a.type === sel.value) && ((a.name || typeName(a.type)).toLowerCase().includes(kw) || (D.checkins[a.id]?.note ?? '').toLowerCase().includes(kw))).reverse();
     Object.assign(list, { q: q.value, type: sel.value });
     count.textContent = f.length ? `${n(f.length)} hoạt động, ${n(A.sum(f.map((a) => (a.distance ?? 0) / 1000)))} km` : '';
     box.replaceChildren(activityTable(f.slice(0, list.limit)), ...(f.length > list.limit ? [h('p', { class: 'more' }, h('button', { class: 'btn', onclick: () => { list.limit += 100; draw(); } }, `Xem thêm (còn ${n(f.length - list.limit)})`))] : []));
@@ -521,7 +524,7 @@ function runPage(id) {
   const deep = h('div', { class: 'sk sk-card', role: 'status' }, h('span', { class: 'sr' }, 'Đang tải dữ liệu từng giây…'));
   const showFeel = D.plan && A.isRun(a) && a.duration >= 600 && a.day >= D.plan.start;
   const out = [
-    h('div', {}, h('button', { class: 'link back', onclick: () => (trail.length > 1 ? history.back() : (location.hash = '#/hoat-dong')) }, ico('back'), 'Quay lại'), h('h2', { class: 'title' }, ico(typeIcon(a.type)), a.name || a.type), h('p', { class: 'muted' }, [dmy(a.day), a.start_local?.slice(11, 16), a.location, weatherText(a)].filter(Boolean).join(' · '))),
+    h('div', {}, h('button', { class: 'link back', onclick: () => (trail.length > 1 ? history.back() : (location.hash = '#/hoat-dong')) }, ico('back'), 'Quay lại'), h('h2', { class: 'title' }, ico(typeIcon(a.type)), a.name || typeName(a.type)), h('p', { class: 'muted' }, [dmy(a.day), a.start_local?.slice(11, 16), a.location, a.src === 'fit' ? 'Nhập từ file' : null, weatherText(a)].filter(Boolean).join(' · '))),
     tiles(
       tile('Quãng đường', a.distance ? n(a.distance / 1000, 2) : '–', 'km'), tile('Thời gian', clock(a.duration)),
       tile('Pace', A.isRun(a) ? clock(paceOf(a.speed)) : '–', '/km', [a.gap_speed ? `Quy đổi dốc ${clock(paceOf(a.gap_speed))}` : '', coolPace(a)].filter(Boolean).join(' · ')),
@@ -530,6 +533,9 @@ function runPage(id) {
     card({ title: showFeel ? 'Cảm nhận & ghi chú' : 'Ghi chú buổi tập', body: h('div', { class: 'stack' }, showFeel ? feelBox(a, true) : null, noteBox(a), shoePicker(a)) }),
     tz ? card({ title: 'Thời gian trong vùng nhịp tim', body: dataTable({ head: ['Vùng', 'Nhịp tim', 'Thời gian', 'Tỷ lệ'], rows: z.map((v, i) => [ZONE[i].name, zoneRange(D.hrz.floors, i), clock(v), `${n((v / tz) * 100)}%`]) }) }) : null,
     deep,
+    a.src === 'fit' ? h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => confirmBox('Xóa buổi này? Cảm nhận và ghi chú của buổi cũng mất. Muốn có lại thì phải nhập lại file.', async () => {
+      try { await api(`activities/${id}`, { method: 'DELETE' }); await load(); location.hash = '#/hoat-dong'; toast('Đã xóa buổi tập'); } catch (e) { toast(e.message, 'alert'); }
+    }) }, 'Xóa buổi này')) : null,
   ];
   (async () => {
     try {
@@ -671,6 +677,50 @@ function briefCard() {
       h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: save }, 'Lưu'), h('button', { class: 'btn', onclick: test }, ico(D.telegram ? 'send' : 'sun'), D.telegram ? 'Gửi thử bản tin' : 'Xem trước bản tin')), note, out) });
 }
 
+const MAX_FILE = 6 << 20; // khớp giới hạn trong crates/core/src/import.rs
+const base64 = (file) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => no(new Error('Không đọc được file')); r.readAsDataURL(file); });
+
+/**
+ * Nút chọn file FIT rồi nhập lần lượt từng file; file hỏng không chặn các file còn lại. `before` chạy trước khi nhập,
+ * `after(số buổi thêm, số file lỗi)` chạy khi xong. Không đặt `accept`: iPhone làm mờ các đuôi file lạ như .fit nên không chọn được.
+ */
+function fitPicker({ label = 'Chọn file FIT', before, after } = {}) {
+  const note = h('p', { role: 'status', class: 'muted small' }), bar = h('progress', { hidden: true }), errs = h('ul', { class: 'err small', hidden: true });
+  const input = h('input', { type: 'file', multiple: true, hidden: true, 'aria-label': label });
+  const btn = h('button', { class: 'btn', type: 'button', onclick: () => input.click() }, ico('download'), label);
+  input.addEventListener('change', async () => {
+    const files = [...input.files], bad = [];
+    input.value = '';
+    if (!files.length) return;
+    let added = 0, had = 0;
+    btn.disabled = true; bar.hidden = false; bar.max = files.length; bar.value = 0; errs.hidden = true;
+    try {
+      await before?.();
+      for (const [i, f] of files.entries()) {
+        note.textContent = `Đang nhập ${n(i + 1)}/${n(files.length)}…`;
+        try {
+          if (!/\.(fit|gz|zip)$/i.test(f.name)) throw new Error('không phải file FIT');
+          if (f.size > MAX_FILE) throw new Error(`lớn hơn ${MAX_FILE >> 20} MB`);
+          const r = await api('import', { method: 'POST', body: { data: await base64(f) } });
+          added += r.added; had += r.existing;
+        } catch (e) { if (e.message === 'Chưa đăng nhập') throw e; bad.push(`${f.name}: ${e.message}`); }
+        bar.value = i + 1;
+      }
+      if (added) await load();
+      note.textContent = [added ? `Đã thêm ${n(added)} buổi.` : 'Không có buổi mới.', had ? `${n(had)} buổi đã có từ trước.` : '', bad.length ? `${n(bad.length)} file không nhập được:` : ''].filter(Boolean).join(' ');
+      errs.replaceChildren(...bad.slice(0, 20).map((t) => h('li', {}, t)), ...(bad.length > 20 ? [h('li', {}, `và ${n(bad.length - 20)} file khác`)] : []));
+      errs.hidden = !bad.length;
+      after?.(added, bad.length);
+    } catch (e) { note.textContent = e.message; }
+    finally { btn.disabled = false; bar.hidden = true; }
+  });
+  return h('div', { class: 'stack' }, h('div', { class: 'row' }, btn, input), note, bar, errs);
+}
+
+const importCard = () => card({ title: 'Nhập file FIT', icon: 'folder', sub: 'Dùng cho đồng hồ hãng khác, hoặc buổi không có trên Garmin Connect. Chọn được nhiều file cùng lúc: .fit, .fit.gz hoặc .zip chứa một file .fit. Buổi đã có thì bỏ qua.',
+  body: h('div', { class: 'stack' }, fitPicker(),
+    D.hrz.floors ? null : h('p', { class: 'muted small' }, 'File FIT của buổi tập không có giấc ngủ và nhịp tim nghỉ. ', D.desktop ? h('a', { href: '#/cai-dat' }, 'Nhập nhịp tối đa và nhịp nghỉ trong Cài đặt') : 'Nhập nhịp tối đa và nhịp nghỉ ở mục Bản tin sáng bên dưới', ' để app chia được vùng nhịp tim.')) });
+
 function dataPage() {
   const note = h('p', { role: 'status' }), bar = h('progress', { hidden: true }), box = h('div', {}, h('p', { class: 'muted' }, 'Đang tải…'));
   const btn = h('button', { class: 'btn primary', 'data-sync': '', onclick: async () => { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); note.textContent = 'Đang đồng bộ…'; await syncAll(note, bar); btn.disabled = false; btn.removeAttribute('aria-busy'); status(); } }, ico('sync'), 'Đồng bộ ngay');
@@ -690,6 +740,7 @@ function dataPage() {
     card({ title: 'Đồng bộ Garmin', sub: `${D.desktop ? (D.settings.autoSync ? `Tự chạy mỗi ${D.settings.autoSync >= 60 ? `${D.settings.autoSync / 60} giờ` : `${D.settings.autoSync} phút`} khi app đang mở.` : 'Tự đồng bộ đang tắt; đổi trong Cài đặt.') : 'Tự chạy mỗi giờ.'} Mỗi phần là một khoảng tối đa 28 ngày của một loại dữ liệu.`, body: h('div', { class: 'stack' }, h('div', { class: 'row' }, btn), note, bar, box) }),
     card({ title: 'Tải thêm lịch sử', sub: 'Chọn ngày xa hơn để lấy dữ liệu cũ. Dữ liệu đã có sẽ được cập nhật, không bị nhân đôi.',
       body: h('div', { class: 'row' }, date, h('button', { class: 'btn', onclick: async () => { try { await api('backfill', { method: 'POST', body: { from: date.value } }); btn.click(); } catch (e) { note.textContent = e.message; } } }, 'Tải từ ngày này')) }),
+    importCard(),
     ...(D.desktop ? [] : [briefCard(), shoesCard(),
       h('div', { class: 'row' },
         h('label', { class: 'btn' }, h('input', { type: 'checkbox', checked: isFunTone(), onchange: (e) => setFunTone(e.target.checked) }), 'Giọng văn vui'),
@@ -711,7 +762,8 @@ function setup() {
   const key = h('input', { type: 'text', class: 'secret', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'data-1p-ignore': '', 'data-lpignore': 'true', 'data-form-type': 'other', 'aria-label': 'Personal API key', placeholder: 'Dán Personal API key', required: true });
   const tz = tzSelect(D.settings.timezone);
   const since = h('input', { type: 'date', 'aria-label': 'Lấy dữ liệu từ ngày', max: D.today, value: D.settings.historyFrom ?? A.addDays(D.today, -730) });
-  const go = h('button', { class: 'btn primary' }, 'Kết nối và tải dữ liệu');
+  const go = h('button', { class: 'btn primary' }, 'Kết nối và tải dữ liệu'), next = h('div', { class: 'row' });
+  let done = false; // đã nhập được ít nhất một buổi từ file
   root.replaceChildren(h('div', { class: 'login setup' }, h('form', { onsubmit: async (e) => {
     e.preventDefault(); err.textContent = ''; go.disabled = true; go.textContent = 'Đang kiểm tra với Garmin…';
     try {
@@ -727,7 +779,16 @@ function setup() {
     h('label', { class: 'stack' }, h('b', {}, ico('key'), ' Personal API key của Garmin'), key, h('span', { class: 'muted small' }, KEY_HELP)),
     h('label', { class: 'stack' }, h('b', {}, 'Múi giờ'), tz),
     h('label', { class: 'stack' }, h('b', {}, 'Lấy lịch sử từ ngày'), since, h('span', { class: 'muted small' }, 'Càng xa càng lâu: mỗi năm khoảng vài phút.')),
-    go, err)));
+    go, err,
+    h('div', { class: 'stack' }, h('p', { class: 'muted small' }, 'Không dùng Garmin? Nhập file FIT xuất từ đồng hồ hay ứng dụng khác. Lúc nào cũng thêm được key Garmin trong Cài đặt.'),
+      fitPicker({ label: 'Bắt đầu bằng file FIT', before: () => api('settings', { method: 'PUT', body: { timezone: tz.value } }), after: (added, failed) => {
+        done ||= added > 0;
+        if (!done) return;
+        const open = () => { location.hash = '#/hoat-dong'; render({ enter: true }); };
+        if (!failed) { open(); toast(`Đã thêm ${n(added)} buổi`); return; }
+        // Có file lỗi thì ở lại để người dùng đọc được lý do.
+        next.replaceChildren(h('button', { class: 'btn primary', type: 'button', onclick: open }, 'Xem các buổi đã nhập'));
+      } }), next))));
   key.focus();
 }
 
@@ -799,7 +860,7 @@ function login() {
 function render({ enter = false } = {}) {
   if (!D) return;
   const [, page = '', id] = location.hash.split('/');
-  if (D.desktop && !D.settings.hasKey) return setup();
+  if (D.desktop && !D.settings.hasKey && !D.acts.some((a) => a.src === 'fit')) return setup();
   const shown = pages(), home = shown.find((p) => p[0] === D.settings?.startPage) ?? shown[0];
   const cur = page === 'buoi' ? null : shown.find((p) => p[0] === page) ?? (D.acts.length || D.daily.length ? home : shown.find((p) => p[0] === 'du-lieu'));
   const sel = h('select', { 'aria-label': 'Khoảng thời gian', onchange: () => { range = Number(sel.value); render(); } }, RANGES.map(([v, l]) => h('option', { value: String(v), selected: v === range }, l)));

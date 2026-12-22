@@ -109,6 +109,14 @@ test('phần lớn buổi thiếu vùng tim: dùng % nhịp tim tối đa cho t�
   assert.equal(p.of(run('2025-01-03', { hr: 70 })), 0);
 });
 
+test('buổi nhập từ file không có tải của Garmin thì quy đổi, không tính là 0', () => {
+  const g = Array.from({ length: 19 }, (_, i) => run(`2025-01-${String(i + 1).padStart(2, '0')}`, { hr: 140, duration: 3600, load: 90 }));
+  const mine = run('2025-01-20', { hr: 140, duration: 1800, src: 'fit' }), p = A.pickLoad([...g, mine], null, 190 as any);
+  assert.equal(p.source, 'garmin'); assert.equal(p.estimated, 1);
+  assert.ok(Math.abs(p.of(mine) - 45) < 1e-6);
+  assert.equal(p.of(run('2025-01-21', { hr: 140, duration: 1800 })), 0, 'buổi Garmin thiếu tải giữ cách tính cũ');
+});
+
 test('nhịp tim nghỉ chỉ tin ngày có đeo khi ngủ', () => {
   const d = A.trustRhr(Array.from({ length: 40 }, (_, i) => ({ day: A.addDays('2026-12-14', -i), steps: 1, rhr: i % 2 ? 82 : 62, sleep_s: i % 2 ? null : 25000 })));
   assert.equal(d[1].rhr, null); assert.equal(d[1].rhr_awake, 82); assert.equal(d[0].rhr, 62);

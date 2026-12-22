@@ -5,7 +5,7 @@ use std::io::{Cursor, Read};
 /// Khoảng cách giữa hai bản ghi dài hơn mức này coi như tạm dừng.
 const MAX_GAP: u32 = 30;
 /// Giới hạn kích thước giải nén của một file FIT (32 MiB) để tránh tốn bộ nhớ khi gặp file lỗi.
-const MAX_FIT_BYTES: u64 = 32 << 20;
+pub const MAX_FIT_BYTES: u64 = 32 << 20;
 
 /// Garmin trả file zip chứa một file .fit; có khi trả thẳng file FIT.
 pub fn unzip_fit(buf: &[u8]) -> Result<Vec<u8>, String> {
@@ -38,11 +38,16 @@ fn read_uint(b: &[u8], o: usize, ty: u8, le: bool) -> Option<u64> {
     read_u(b, o, n, le).filter(|&x| x != invalid)
 }
 
-/// Các cặp (thời điểm giây, nhịp tim) của message `record`.
-fn records(buf: &[u8]) -> Result<Vec<(u32, u8)>, String> {
+/// Một message: số hiệu, thời điểm (giây theo mốc FIT) và các trường số nguyên không dấu có giá trị.
+pub struct Msg { pub num: u16, pub t: Option<u32>, fields: Vec<(u8, u64)> }
+impl Msg {
+    pub fn get(&self, id: u8) -> Option<u64> { self.fields.iter().find(|f| f.0 == id).map(|f| f.1) }
+}
+
+/// Đọc lần lượt mọi message thuộc các loại trong `want`.
+pub fn messages(buf: &[u8], want: &[u16], mut each: impl FnMut(Msg)) -> Result<(), String> {
     struct Def { le: bool, num: u16, fields: Vec<(u8, u8, u8)>, size: usize }
     let mut defs: BTreeMap<u8, Def> = BTreeMap::new();
-    let mut out = Vec::new();
     let mut base = 0usize;
     while base + 12 <= buf.len() {
         let head = buf[base] as usize;
@@ -78,14 +83,15 @@ fn records(buf: &[u8]) -> Result<Vec<(u32, u8)>, String> {
             let local = if h & 0x80 != 0 { (h >> 5) & 3 } else { h & 0x0f };
             let d = defs.get(&local).ok_or("File FIT bị hỏng")?;
             if p + d.size > end { break; }
-            let (mut t, mut hr) = (None::<u32>, None::<u8>);
+            let (mut t, keep) = (None::<u32>, want.contains(&d.num));
+            let mut found = Vec::new();
             let mut o = p;
             for &(id, size, ty) in &d.fields {
                 // Dấu thời gian có ở mọi loại message và là mốc cho header nén.
                 if id == 253 {
                     if let Some(x) = read_uint(buf, o, ty, d.le).filter(|&x| x > 0) { last_t = x as u32; t = Some(last_t); }
-                } else if d.num == 20 && id == 3 && size as usize == size_of(ty) {
-                    hr = read_uint(buf, o, ty, d.le).map(|x| x as u8);
+                } else if keep && size as usize == size_of(ty) {
+                    if let Some(x) = read_uint(buf, o, ty, d.le) { found.push((id, x)); }
                 }
                 o += size as usize;
             }
@@ -94,28 +100,32 @@ fn records(buf: &[u8]) -> Result<Vec<(u32, u8)>, String> {
                 last_t = last_t.wrapping_add((off.wrapping_sub(last_t & 0x1f).wrapping_add(32)) & 0x1f);
                 t = Some(last_t);
             }
-            if d.num == 20 {
-                if let Some(t) = t { out.push((t, hr.unwrap_or(0))); }
-            }
+            if keep { each(Msg { num: d.num, t, fields: found }); }
             p += d.size;
         }
         base = end + 2;
     }
-    Ok(out)
+    Ok(())
 }
 
 /// "nhịp thấp nhất,giây,giây,…"; rỗng nếu file không có nhịp tim.
 pub fn hr_histogram(buf: &[u8]) -> Result<String, String> {
-    let rec = records(buf)?;
+    let mut rec = Vec::new();
+    messages(buf, &[20], |m| if let Some(t) = m.t { rec.push((t, m.get(3).unwrap_or(0) as u8)); })?;
+    Ok(histogram(&rec))
+}
+
+/// Như `hr_histogram`, từ các cặp (thời điểm giây, nhịp tim) đã đọc.
+pub fn histogram(rec: &[(u32, u8)]) -> String {
     let mut sec: BTreeMap<u8, u32> = BTreeMap::new();
     for w in rec.windows(2) {
         let dt = w[1].0.wrapping_sub(w[0].0);
         if dt > 0 && dt <= MAX_GAP && w[1].1 > 0 { *sec.entry(w[1].1).or_default() += dt; }
     }
-    let (Some((&lo, _)), Some((&hi, _))) = (sec.first_key_value(), sec.last_key_value()) else { return Ok(String::new()) };
+    let (Some((&lo, _)), Some((&hi, _))) = (sec.first_key_value(), sec.last_key_value()) else { return String::new() };
     let mut parts = vec![lo.to_string()];
     parts.extend((lo..=hi).map(|h| sec.get(&h).copied().unwrap_or(0).to_string()));
-    Ok(parts.join(","))
+    parts.join(",")
 }
 
 #[cfg(test)]

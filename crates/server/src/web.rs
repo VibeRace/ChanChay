@@ -128,7 +128,9 @@ pub async fn handler(State(s): State<Arc<Srv>>, ConnectInfo(peer): ConnectInfo<S
     let (parts, body) = req.into_parts();
     let path = parts.uri.path().to_string();
     let mut res = if path.starts_with("/api/") {
-        match to_bytes(body, 1 << 20).await {
+        // Chỉ người đã đăng nhập mới được gửi file lớn.
+        let limit = if path == "/api/import" && verify_session(&s, &parts.headers) { api::MAX_IMPORT_BODY } else { 1 << 20 };
+        match to_bytes(body, limit).await {
             Ok(bytes) => api_request(&s, &parts, &bytes, peer).await,
             Err(_) => api::respond(Err(ApiError(413, "Yêu cầu quá lớn".into()))),
         }
