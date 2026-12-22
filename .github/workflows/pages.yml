@@ -7,6 +7,8 @@ on:
       - 'site/**'
       - 'docs/**'
       - 'public/icon.svg'
+      - 'public/js/**'
+      - 'deploy/site.sh'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 permissions:
@@ -25,11 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Chuẩn bị thư mục xuất bản
-        run: |
-          mkdir -p _site/docs
-          cp -r site/* _site/
-          cp docs/*.png _site/docs/
-          cp public/icon.svg _site/icon.svg
+        run: sh deploy/site.sh _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

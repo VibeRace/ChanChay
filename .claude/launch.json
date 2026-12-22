@@ -5,7 +5,7 @@
     {
       "name": "site",
       "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "d=$(mktemp -d) && mkdir -p \"$d/docs\" && cp -r site/* \"$d/\" && cp docs/*.png \"$d/docs/\" && cp public/icon.svg \"$d/\" && exec python3 -m http.server 8790 --bind 127.0.0.1 -d \"$d\""],
+      "runtimeArgs": ["-c", "d=$(mktemp -d) && sh deploy/site.sh \"$d\" && exec python3 -m http.server 8790 --bind 127.0.0.1 -d \"$d\""],
       "port": 8790
     }
   ]
