@@ -59,6 +59,8 @@ nav a[aria-current] { color: var(--ink); border-color: var(--s1); font-weight: 6
 .banner.demo { background: var(--warning); color: #0b0b0b; }
 .banner.offline { background: var(--hover); color: var(--ink); border-bottom: 1px solid var(--line); }
 .banner.alert { background: var(--critical); color: #fff; }
+.banner.update { background: var(--hover); color: var(--ink); border-bottom: 1px solid var(--line); }
+.banner button { background: none; border: 0; padding: 4px 6px; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 main { max-width: 1180px; margin: auto; padding: 20px; display: grid; gap: 16px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
 main > * { grid-column: span 12; }

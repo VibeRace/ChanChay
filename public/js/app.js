@@ -844,7 +844,40 @@ function settingsPage() {
         h('button', { class: 'btn', onclick: async () => { try { const r = await api('export', { method: 'POST' }); dNote.textContent = `Đã lưu bản sao: ${r.path}`; toast('Đã xuất bản sao lưu', 'download'); } catch (e) { dNote.textContent = e.message; } } }, ico('download'), 'Xuất bản sao lưu (.db)'),
         h('button', { class: 'btn', onclick: async () => { try { const r = await api('export-csv', { method: 'POST' }); dNote.textContent = `Đã lưu CSV: ${r.path}`; toast('Đã xuất file CSV', 'download'); } catch (e) { dNote.textContent = e.message; } } }, ico('download'), 'Xuất CSV'),
         h('button', { class: 'btn', onclick: () => api('open-folder', { method: 'POST' }).catch((e) => { dNote.textContent = e.message; }) }, ico('folder'), 'Mở thư mục dữ liệu')), dNote) }),
+    updateCard(),
   ];
+}
+
+// ---------- Bản mới (chỉ app desktop) ----------
+
+/** Kết quả hỏi phiên bản gần nhất: { current, latest, checked, show }. */
+let upd = null;
+/** Lõi tự giới hạn mỗi ngày một lần hỏi GitHub, nên gọi lúc nào cũng được. */
+async function askUpdate() {
+  if (!D?.desktop) return;
+  try { const was = upd?.show; upd = await api('update', { method: 'POST', body: {} }); if (upd.show !== !!was && !busyPage() && !root.querySelector('.setup')) { const y = scrollY; render(); scrollTo(0, y); } } catch { /* thử lại lần sau */ }
+}
+const openDownload = () => api('update/open', { method: 'POST' }).catch((e) => toast(e.message, 'alert'));
+function updateBanner() {
+  if (!D.desktop || !upd?.show) return null;
+  return h('div', { class: 'banner update', role: 'status' }, ico('download'), ` Có bản mới ${upd.latest} (bạn đang dùng ${upd.current}). `,
+    h('button', { type: 'button', onclick: openDownload }, 'Mở trang tải'), ' ',
+    h('button', { type: 'button', onclick: async () => { try { upd = await api('update/skip', { method: 'POST' }); const y = scrollY; render(); scrollTo(0, y); } catch (e) { toast(e.message, 'alert'); } } }, 'Bỏ qua bản này'));
+}
+function updateCard() {
+  const note = h('p', { role: 'status', class: 'muted small' }), row = h('div', { class: 'row' });
+  const draw = () => {
+    note.textContent = !upd ? '' : upd.latest ? `Có bản mới ${upd.latest}. Cài đè lên bản đang dùng, dữ liệu vẫn giữ nguyên.` : upd.checked ? `Bạn đang dùng bản mới nhất. Kiểm tra lúc ${new Date(upd.checked).toLocaleString('vi-VN')}.` : '';
+    row.replaceChildren(...[upd?.latest ? h('button', { class: 'btn primary', type: 'button', onclick: openDownload }, ico('download'), 'Mở trang tải') : null,
+      h('button', { class: 'btn', type: 'button', onclick: async () => { note.textContent = 'Đang kiểm tra…'; try { upd = await api('update', { method: 'POST', body: { force: true } }); draw(); } catch (e) { note.textContent = e.message; } } }, 'Kiểm tra ngay')].filter(Boolean));
+  };
+  const auto = h('input', { type: 'checkbox', checked: D.settings.checkUpdate !== false, onchange: async () => {
+    try { D.settings = await api('settings', { method: 'PUT', body: { checkUpdate: auto.checked } }); upd = await api('update', { method: 'POST', body: {} }); const y = scrollY; render(); scrollTo(0, y); toast(auto.checked ? 'Sẽ báo khi có bản mới' : 'Đã tắt báo bản mới'); }
+    catch (e) { auto.checked = !auto.checked; note.textContent = e.message; }
+  } });
+  draw();
+  return card({ title: 'Phiên bản', icon: 'download', sub: `${upd ? `Bạn đang dùng bản ${upd.current}. ` : ''}Mỗi ngày app hỏi GitHub một lần xem có bản mới không. Không gửi kèm dữ liệu tập luyện hay key, và app không tự cài.`,
+    body: h('div', { class: 'stack' }, h('div', { class: 'row days' }, h('label', {}, auto, 'Báo khi có bản mới')), row, note) });
 }
 
 // ---------- Khung ----------
@@ -868,6 +901,7 @@ function render({ enter = false } = {}) {
   document.title = `${cur ? cur[1] : 'Buổi tập'} · Chán Chạy`;
   const banners = [
     D.saved ? h('div', { class: 'banner offline', role: 'status' }, ico('offline'), ` Đang ngoại tuyến: số liệu lưu lúc ${hm24(D.saved)}.`) : null,
+    updateBanner(),
     D.demo ? h('div', { class: 'banner demo' }, 'Dữ liệu mẫu do máy tạo ra, không phải số liệu thật') : null,
     D.health?.problem && cur?.[0] !== 'du-lieu' ? h('div', { class: 'banner alert', role: 'alert' }, ico('alert'), ` ${D.health.problem} `, h('a', { href: '#/du-lieu' }, 'Xem chi tiết')) : null,
   ].filter(Boolean);
@@ -1003,7 +1037,8 @@ function pullToRefresh() {
   });
 }
 
-async function start() { await load(); render({ enter: true }); }
+async function start() { await load(); render({ enter: true }); askUpdate(); }
+setInterval(askUpdate, 3600_000);
 // Bản desktop tự đồng bộ ở nền: có số mới thì vẽ lại, trừ khi đang ở trang có ô nhập.
 setInterval(async () => {
   if (!D?.desktop || document.hidden || busyPage() || running) return;
