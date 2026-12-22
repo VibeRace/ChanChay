@@ -137,6 +137,9 @@ function nudgeCard(nudge) {
     h('a', { class: 'btn primary nudge-cta', href: '#/giao-an' }, ico('calendar'), cta));
 }
 
+const todayReady = () => R.readiness({ daily: D.daily, acts: D.acts, checkins: D.checkins, today: D.today });
+const planPaused = () => !!D.plan && P.pausedOn(D.plan.pauses, D.today);
+
 function overview() {
   const t = D.today, runs = D.acts.filter(A.isRun);
   const km = (a, b) => A.sum(runs.filter((x) => x.day > A.addDays(t, -a) && x.day <= A.addDays(t, -b)).map((x) => (x.distance ?? 0) / 1000));
@@ -144,7 +147,7 @@ function overview() {
   const allNotes = A.insights(D), nudge = allNotes.find((x) => x.kind === 'nudge'), notes = allNotes.filter((x) => x.kind !== 'nudge');
   return [
     todayCard(),
-    nudgeCard(nudge),
+    R.mayNudge(todayReady().level, planPaused()) ? nudgeCard(nudge) : null,
     tiles(
       tile('7 ngày qua', n(now, 1), 'km', `${signed(now - prev, 1)} km so với 7 ngày trước`),
       tile('Thể lực nền (CTL)', last ? n(last.ctl) : '–', '', last?.warmup ? 'Chưa đủ 42 ngày' : 'Càng cao càng chịu tải tốt'),
@@ -247,6 +250,7 @@ function funLine(level) {
   const last = D.acts.findLast(A.isRun), gap = last ? A.diffDays(last.day, D.today) : 0;
   const shoe = D.shoes.find((s) => !s.retired)?.name;
   if (level === 'rest') return 'Cất giày, đắp chăn, mai tính. Khoa học cho phép nghỉ đấy.';
+  if (planPaused()) return 'Giáo án đang tạm dừng: cứ nghỉ cho khỏe hẳn, đôi giày đợi được.';
   if (level === 'easy') return 'Chạy chậm cho cô bán xôi đi bộ qua mặt cũng được — miễn nhịp tim đẹp.';
   if (gap >= 14) return `${shoe ? `Đôi ${shoe}` : 'Đôi giày chạy'} ở góc cửa đang nhìn bạn chằm chằm kìa — xỏ vào đi dạo 15 phút thôi!`;
   return 'Cơ thể đang ổn áp. Bỏ qua pace, ra hít thở chút gió trời nhé.';
@@ -257,7 +261,7 @@ function funLine(level) {
  * để mở app là thấy ngay câu trả lời cho "hôm nay chạy không, chạy gì".
  */
 function todayCard() {
-  const r = R.readiness({ daily: D.daily, acts: D.acts, checkins: D.checkins, today: D.today });
+  const r = todayReady();
   const factTexts = [
     r.rhr != null ? `Nhịp tim nghỉ${r.source === 'day' ? ' ban ngày' : ''} ${n(r.rhr)}${r.base ? ` · thường ${n(r.base)}` : ''}` : null,
     r.trend ? `7 ngày qua ${signed(r.trend.diff, 1)} nhịp so với 2 tháng trước` : null,
@@ -294,7 +298,7 @@ function todayCard() {
 function planTeaser(level = 'go') {
   if (!D.plan) {
     const last = D.acts.findLast(A.isRun);
-    if (!last || A.diffDays(last.day, D.today) < 14) return null;
+    if (!last || A.diffDays(last.day, D.today) < 14 || !R.mayNudge(level)) return null;
     return [h('h3', {}, ico('calendar'), 'Sẵn sàng chạy lại?'), h('p', {}, 'App có giáo án 8 mức, tự điều chỉnh theo các buổi bạn đã chạy. ', h('a', { href: '#/giao-an' }, 'Xem giáo án'))];
   }
   const p = planNow(), x = p.next;
@@ -627,7 +631,7 @@ function shoesCard() {
     const warn = sh.limit && sh.km >= sh.limit;
     return h('li', { class: sh.retired ? 'retired' : warn ? 'warn' : null },
       h('div', { class: 'shoe-top' },
-        h('div', {}, h('b', {}, sh.name, sh.retired ? ' · Đã nghỉ' : ''), h('p', { class: 'muted small' }, `Từ ${dmy(sh.from)} · ${n(sh.runs)} buổi · ${n(sh.km, 1)}${sh.limit ? ` / ${n(sh.limit)}` : ''} km`)),
+        h('div', {}, h('b', {}, sh.name, sh.retired ? ' · Đã nghỉ' : ''), h('p', { class: 'muted small' }, `Từ ${dmy(sh.from)}${sh.retired && sh.to ? ` đến ${dmy(sh.to)}` : ''} · ${n(sh.runs)} buổi · ${n(sh.km, 1)}${sh.limit ? ` / ${n(sh.limit)}` : ''} km`)),
         h('div', { class: 'row' },
           h('button', { class: 'btn', type: 'button', onclick: () => save(D.shoes.map((x) => (x.id === sh.id ? { ...x, retired: !x.retired } : x)), sh.retired ? 'Đã dùng lại giày' : 'Đã cho giày nghỉ') }, sh.retired ? 'Dùng lại' : 'Cho nghỉ'),
           h('button', { class: 'btn', type: 'button', onclick: () => confirmBox(`Xóa giày “${sh.name}”?`, () => save(D.shoes.filter((x) => x.id !== sh.id), 'Đã xóa giày')) }, 'Xóa'))),

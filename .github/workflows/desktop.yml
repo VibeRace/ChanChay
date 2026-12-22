@@ -3,6 +3,7 @@
 # - Đẩy tag dạng desktop-v0.1.0: tự tạo GitHub Release kèm bộ cài và SHA256SUMS.txt.
 # Nếu đặt các secret ký số Apple (APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD, APPLE_SIGNING_IDENTITY,
 # APPLE_ID, APPLE_PASSWORD, APPLE_TEAM_ID) trong GitHub Secrets, Tauri sẽ tự ký và notarize bản macOS.
+# Không có thì app được ký ad-hoc (signingIdentity "-" trong tauri.conf.json): người dùng bấm Vẫn mở một lần là chạy.
 name: Desktop
 on:
   workflow_dispatch:
@@ -50,6 +51,11 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      # App chưa ký trọn gói thì macOS báo "bị hỏng" và không cho mở: dừng ngay ở đây thay vì phát hành.
+      - name: Kiểm tra chữ ký app macOS
+        if: runner.os == 'macOS'
+        working-directory: target/${{ matrix.target }}/release/bundle/macos
+        run: codesign --verify --deep --strict --verbose=2 *.app
       - uses: actions/upload-artifact@v4
         with:
           name: chanchay-${{ matrix.target }}
@@ -80,6 +86,8 @@ jobs:
       - name: Đăng GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          # Job này không checkout mã nguồn nên phải nói rõ repo, nếu không gh báo "not a git repository".
+          GH_REPO: ${{ github.repository }}
         run: |
           TAG="${GITHUB_REF_NAME}"
           gh release create "$TAG" dist/* \

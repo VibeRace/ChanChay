@@ -585,6 +585,13 @@ test('giày chạy, xuất CSV, nhịp tim trên web và nút tạm dừng nhanh
   // Lưu danh sách giày và gán giày cho buổi chạy
   assert.equal((await s.req('/api/shoes', { method: 'PUT', json: [{ id: 'bad id', name: 'X', from: '2026-01-01' }], headers: h })).status, 400);
   assert.equal((await s.req('/api/shoes', { method: 'PUT', json: [{ id: 'peg41', name: 'Pegasus 41', from: '2026-01-01', limit: 600, retired: false }], headers: h })).status, 200);
+  // Cho nghỉ: máy chủ ghi ngày, lần lưu sau giữ ngày đó; dùng lại thì bỏ.
+  const peg = { id: 'peg41', name: 'Pegasus 41', from: '2026-01-01', limit: 600, retired: true };
+  const saveShoe = async (x: any) => (await (await s.req('/api/shoes', { method: 'PUT', json: [x], headers: h })).json())[0];
+  assert.match((await saveShoe(peg)).to, /^\d{4}-\d\d-\d\d$/);
+  assert.equal((await saveShoe({ ...peg, to: '2026-05-01' })).to, '2026-05-01');
+  assert.equal((await s.req('/api/shoes', { method: 'PUT', json: [{ ...peg, to: 'hôm qua' }], headers: h })).status, 400);
+  assert.equal((await saveShoe({ ...peg, to: '2026-05-01', retired: false })).to, undefined);
   assert.equal((await s.req('/api/checkin', { method: 'PUT', json: { id: '50', shoe: 'peg41', note: 'Chạy thử, êm' }, headers: h })).status, 200);
   // Nhịp tim tối đa / nghỉ trên web
   assert.equal((await s.req('/api/prefs', { method: 'PUT', json: { hrMax: 130, hrRest: 80 }, headers: h })).status, 400);

@@ -9,8 +9,8 @@ nằm trong lõi Rust `crates/core`, dùng chung với máy chủ trên VPS (`cr
 ## Dùng app
 
 1. Cài:
-   - **Mac:** mở file `.dmg`, kéo app vào Applications. App chưa ký số nên lần đầu macOS sẽ chặn:
-     nhấp chuột phải vào app → **Mở** → **Mở**. (Hoặc System Settings → Privacy & Security → **Vẫn mở**.)
+   - **Mac:** mở file `.dmg`, kéo app vào Applications. App chưa notarize nên lần đầu macOS sẽ chặn:
+     System Settings → Privacy & Security → **Vẫn mở**. (Từ macOS 14 trở về trước: nhấp chuột phải vào app → **Mở** → **Mở**.)
    - **Windows:** chạy file `…-setup.exe`. Nếu SmartScreen cảnh báo: **Thông tin thêm** → **Vẫn chạy**.
 2. Lấy key: Garmin Connect → Personal API → tạo key. Key chỉ hiện một lần, hãy dán ngay vào app.
 3. Mở app, dán key, chọn múi giờ và ngày bắt đầu lấy lịch sử, bấm **Kết nối và tải dữ liệu**.
@@ -45,7 +45,7 @@ Bộ cài nằm trong `target/release/bundle/` ở gốc dự án (`dmg/` trên 
 Muốn build và phát hành cho cả Mac Apple Silicon, Mac Intel và Windows, đẩy mã lên GitHub rồi tạo tag:
 
 ```bash
-git tag desktop-v0.1.0 && git push origin desktop-v0.1.0
+git tag desktop-v0.1.1 && git push origin desktop-v0.1.1
 ```
 
 Workflow `.github/workflows/desktop.yml` sẽ tự build cả 3 nền tảng, tạo tệp kiểm tra `SHA256SUMS.txt` và đăng bản phát hành lên mục **GitHub Releases**. (Có thể chạy thử không cần tag qua **Actions → Desktop → Run workflow**.)
@@ -57,7 +57,7 @@ Không bao giờ commit chứng chỉ hay mật khẩu vào repo. Nếu có tài
 - `APPLE_CERTIFICATE` (file `.p12` mã hóa base64), `APPLE_CERTIFICATE_PASSWORD`, `APPLE_SIGNING_IDENTITY`
 - `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), `APPLE_TEAM_ID`
 
-Nếu chưa đặt các secret này, workflow vẫn build bình thường (bản chưa ký số).
+Nếu chưa đặt các secret này, workflow vẫn build bình thường và ký ad-hoc (`signingIdentity: "-"`): không cần tài khoản Apple, người dùng bấm **Vẫn mở** một lần.
 
 ### Thử không cần Garmin thật
 

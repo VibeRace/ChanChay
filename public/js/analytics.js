@@ -314,12 +314,15 @@ export function weightTrend(daily, today, floor = null) {
   return { last: last.weight, lastDay: last.day, recent, past, change, title, alert };
 }
 
-/** Xác định đôi giày dùng cho buổi chạy: ưu tiên giày chọn tay, không thì đôi đang dùng có ngày bắt đầu gần nhất <= ngày chạy. */
+/**
+ * Xác định đôi giày dùng cho buổi chạy: ưu tiên giày chọn tay, không thì đôi có ngày bắt đầu gần nhất <= ngày chạy.
+ * Đôi đã nghỉ vẫn giữ các buổi tới hết ngày cho nghỉ (`to`), để số km đã chạy không mất hay nhảy sang đôi khác.
+ */
 export function shoeFor(act, shoes = [], checkins = {}) {
   if (!shoes.length || !isRun(act)) return null;
   const manual = checkins?.[act.id]?.shoe;
   if (manual && shoes.some((s) => s.id === manual)) return manual;
-  const active = shoes.filter((s) => !s.retired && s.from <= act.day).sort((a, b) => (a.from < b.from ? 1 : -1));
+  const active = shoes.filter((s) => s.from <= act.day && !(s.retired && s.to && act.day > s.to)).sort((a, b) => (a.from < b.from ? 1 : -1));
   return active[0]?.id ?? null;
 }
 

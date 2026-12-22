@@ -251,9 +251,11 @@ fn checkin(st: &St, b: &Value) -> ApiResult {
     Ok(Body::Json(save_checkin(&st.conn(), id, rpe, pain, note, shoe)?))
 }
 
-/// Lưu danh sách giày chạy (tối đa 30 đôi): [{ id, name, from, limit, retired }].
+/// Lưu danh sách giày chạy (tối đa 30 đôi): [{ id, name, from, limit, retired, to? }].
+/// `to` là ngày cho nghỉ; giày đã nghỉ mà chưa có ngày này thì lấy hôm nay, dùng lại thì bỏ.
 fn save_shoes(st: &St, b: &Value) -> ApiResult {
     let Some(arr) = b.as_array().filter(|a| a.len() <= 30) else { return Err(bad("Danh sách giày không hợp lệ")) };
+    let today = st.today(&st.conn());
     let mut clean = Vec::with_capacity(arr.len());
     for item in arr {
         let id = item["id"].as_str().map(str::trim).filter(|s| !s.is_empty() && s.len() <= 40 && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'))
@@ -270,7 +272,14 @@ fn save_shoes(st: &St, b: &Value) -> ApiResult {
             },
         };
         let retired = item["retired"].as_bool().unwrap_or(false);
-        clean.push(json!({ "id": id, "name": name, "from": from, "limit": limit, "retired": retired }));
+        let mut shoe = json!({ "id": id, "name": name, "from": from, "limit": limit, "retired": retired });
+        if retired {
+            shoe["to"] = match item.get("to") {
+                None | Some(Value::Null) => json!(today),
+                Some(v) => json!(v.as_str().filter(|d| is_day(d)).ok_or_else(|| bad("Ngày cho giày nghỉ không hợp lệ"))?),
+            };
+        }
+        clean.push(shoe);
     }
     let val = Value::Array(clean);
     db::set_meta(&st.conn(), "shoes", &val.to_string())?;

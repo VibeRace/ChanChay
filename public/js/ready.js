@@ -36,6 +36,9 @@ export const VERDICT = {
 /** @type {Record<string, string>} */
 export const MARK = { go: '🟢', easy: '🟡', rest: '🔴' };
 
+/** Có nên rủ ra chạy không: không rủ khi hôm nay nên nghỉ, hoặc giáo án đang tạm dừng (ốm, đau, bận). */
+export const mayNudge = (level, paused = false) => level !== 'rest' && !paused;
+
 export function readiness({ daily, acts = [], checkins = {}, today }) {
   const night = daily.find((d) => d.day === today), slept = night?.sleep_s > 0, prior = daily.filter((d) => d.day < today);
   // Mức thường theo thang lúc ngủ; hôm nay chỉ có số đo lúc thức thì so với mức thường lúc thức (cộng lại mức chênh).
