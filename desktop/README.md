@@ -45,7 +45,7 @@ Bộ cài nằm trong `target/release/bundle/` ở gốc dự án (`dmg/` trên 
 Muốn build và phát hành cho cả Mac Apple Silicon, Mac Intel và Windows, đẩy mã lên GitHub rồi tạo tag:
 
 ```bash
-git tag desktop-v0.1.1 && git push origin desktop-v0.1.1
+git tag desktop-v0.1.2 && git push origin desktop-v0.1.2
 ```
 
 Workflow `.github/workflows/desktop.yml` sẽ tự build cả 3 nền tảng, tạo tệp kiểm tra `SHA256SUMS.txt` và đăng bản phát hành lên mục **GitHub Releases**. (Có thể chạy thử không cần tag qua **Actions → Desktop → Run workflow**.)

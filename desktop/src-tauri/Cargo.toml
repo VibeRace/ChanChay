@@ -1,6 +1,6 @@
 [package]
 name = "chanchay"
-version = "0.1.1"
+version = "0.1.2"
 description = "Chán Chạy: đồng bộ và phân tích dữ liệu Garmin trên máy của bạn"
 edition = "2021"
 
