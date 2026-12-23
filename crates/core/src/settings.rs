@@ -13,7 +13,7 @@ fn system_tz() -> String {
 
 fn defaults() -> Value {
     json!({ "timezone": system_tz(), "historyFrom": null, "hrMax": null, "hrRest": null, "autoSync": 60,
-            "theme": "auto", "startPage": "tong-quan", "hiddenPages": [] })
+            "theme": "auto", "startPage": "tong-quan", "hiddenPages": [], "checkUpdate": true })
 }
 
 pub fn read(c: &Connection) -> Value {
@@ -78,6 +78,10 @@ pub fn update(c: &Connection, b: &Value) -> Result<(), String> {
     if let Some(v) = b.get("theme") {
         if !v.as_str().is_some_and(|t| ["auto", "light", "dark"].contains(&t)) { return Err("Giao diện không hợp lệ".into()); }
         s["theme"] = v.clone();
+    }
+    if let Some(v) = b.get("checkUpdate") {
+        if !v.is_boolean() { return Err("Lựa chọn báo bản mới không hợp lệ".into()); }
+        s["checkUpdate"] = v.clone();
     }
     if let Some(v) = b.get("startPage") {
         if !v.as_str().is_some_and(|p| PAGES.contains(&p)) { return Err("Trang mở đầu không hợp lệ".into()); }

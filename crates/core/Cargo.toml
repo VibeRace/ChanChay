@@ -17,3 +17,6 @@ flate2 = "1"
 iana-time-zone = "0.1"
 base64 = "0.22"
 include_dir = "0.7"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }

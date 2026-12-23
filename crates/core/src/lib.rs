@@ -7,6 +7,7 @@ pub mod import;
 pub mod mappers;
 pub mod settings;
 pub mod sync;
+pub mod update;
 pub mod wx;
 
 use chrono_tz::Tz;

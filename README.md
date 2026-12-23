@@ -31,6 +31,7 @@ App ra đời từ một buổi hướng dẫn người mới **vibe coding** c�
 - **Phân tích sâu từng buổi từ file FIT:** Pace, nhịp tim, nhịp bước, **tách chạy/đi bộ**, **độ cao**, **từng hiệp (Lap)**, từng km, trôi nhịp tim, ghi chú ngắn và gán giày chạy.
 - **Nhập file FIT từ đồng hồ khác:** Chọn nhiều file `.fit`, `.fit.gz` hoặc `.zip` cùng lúc; buổi trùng tự bỏ qua, và không cần key Garmin (bản Desktop). File FIT của buổi tập không có giấc ngủ và nhịp tim nghỉ, nên phần đánh giá buổi sáng cần Garmin.
 - **Thời tiết lúc chạy (quy đổi trời mát):** Tự lấy nhiệt độ và điểm sương từ Open-Meteo theo nơi ở (làm tròn ~1 km) để quy đổi pace và hiệu quả chạy về trời mát (hỗ trợ cả Web và Desktop).
+- **Báo có bản mới (Desktop):** Mỗi ngày hỏi GitHub một lần số phiên bản mới nhất, không gửi kèm dữ liệu nào, và chỉ báo chứ không tự cài. Tắt được trong Cài đặt.
 - **Theo dõi giày chạy & cân nặng:** Tự cộng số km cho từng đôi giày và cảnh báo khi tới mức thay đế; theo dõi xu hướng cân nặng bất thường.
 - **Bot Telegram cá nhân (bản VPS):** Nhắc buổi chạy, bản tin sáng (kèm gợi ý chạy chậm khi trời nóng & nút tạm dừng nhanh), hỏi cảm nhận bằng nút bấm, **tổng kết tuần tối Chủ nhật** (`/tuan`), `/bantin`, `/tamdung`, `/tieptuc`.
 - **Tự chủ dữ liệu 100%:** Xuất lịch sử ra **CSV** (UTF-8 có BOM cho Excel), sao lưu SQLite mỗi ngày đã bỏ key/token, PWA chạy ngoại tuyến, hỗ trợ `ETag`/`304` và giao diện Sáng/Tối.

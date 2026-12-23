@@ -2,7 +2,7 @@
 //! mở thư mục) ở đây; phần còn lại dùng chung với máy chủ (runlab_core::api).
 use crate::{apply_theme, Desk};
 use runlab_core::api::{self, bad, ok, ApiError, ApiResult, Body};
-use runlab_core::{db, garmin, settings, sync, wx, PUBLIC};
+use runlab_core::{db, garmin, settings, sync, update, wx, PUBLIC};
 use serde_json::{json, Value};
 use tauri::http::{header, Request, Response, StatusCode};
 
@@ -54,6 +54,9 @@ async fn own(d: &Desk, method: &str, path: &str, b: &Value) -> Option<ApiResult>
         ("POST", "/api/export") => export(d),
         ("POST", "/api/export-csv") => export_csv(d),
         ("POST", "/api/export-png") => export_png(d, b),
+        ("POST", "/api/update") => check_update(d, b["force"] == json!(true)).await,
+        ("POST", "/api/update/skip") => update::skip(&st.conn(), &version(d)).map(Body::Json).map_err(Into::into),
+        ("POST", "/api/update/open") => { open_url(update::PAGE); ok() }
         ("POST", "/api/open-folder") => { open_folder(&st.dir); ok() }
         ("POST", "/api/logout") => ok(),
         _ => return None,
@@ -66,6 +69,14 @@ fn data(d: &Desk) -> ApiResult {
     v["telegram"] = json!(false);
     v["settings"] = settings::public(&d.core.conn());
     Ok(Body::Json(v))
+}
+
+fn version(d: &Desk) -> String { d.app.package_info().version.to_string() }
+
+/// Bản debug: UPDATE_API trỏ tới máy chủ giả lập khi thử.
+async fn check_update(d: &Desk, force: bool) -> ApiResult {
+    let url = std::env::var("UPDATE_API").ok().filter(|_| cfg!(debug_assertions)).unwrap_or_else(|| update::API.into());
+    update::check(&d.core, &url, &version(d), force).await.map(Body::Json)
 }
 
 async fn save_settings(d: &Desk, b: &Value) -> ApiResult {
@@ -195,4 +206,16 @@ fn export_png(d: &Desk, b: &Value) -> ApiResult {
 fn open_folder(dir: &std::path::Path) {
     let cmd = if cfg!(target_os = "macos") { "open" } else if cfg!(windows) { "explorer" } else { "xdg-open" };
     let _ = std::process::Command::new(cmd).arg(dir).spawn();
+}
+
+/// Mở trang web bằng trình duyệt mặc định. Chỉ dùng với địa chỉ cố định trong mã nguồn.
+fn open_url(url: &str) {
+    let mut cmd = if cfg!(windows) {
+        let mut c = std::process::Command::new("rundll32");
+        c.arg("url.dll,FileProtocolHandler");
+        c
+    } else {
+        std::process::Command::new(if cfg!(target_os = "macos") { "open" } else { "xdg-open" })
+    };
+    let _ = cmd.arg(url).spawn();
 }
